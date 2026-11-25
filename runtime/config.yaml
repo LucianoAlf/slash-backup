@@ -1,14 +1,23 @@
-# Slash: runtime sem canal (Etapa 3 parcial). Sem credenciais aqui.
+ 
 model:
   provider: openai-codex
-  default: gpt-6-luna   # confirmado no catálogo do Hermes v0.23.1 (hermes_cli/codex_models.py)
-# TODO: login OAuth GPT do Kenedy: `hermes auth` (provider openai-codex) como usuário slash
+  default: gpt-6-luna-900k
 toolsets: []
 platform_toolsets:
   cli: []
   api_server: []
-  telegram: []
-  whatsapp: []
+  telegram:
+  - memory
+  - session_search
+  - cronjob
+  - vision
+  - todo
+  whatsapp:
+  - memory
+  - session_search
+  - cronjob
+  - vision
+  - todo
 agent:
   reasoning_effort: high
   disabled_toolsets: []
@@ -20,3 +29,14 @@ skills:
   write_approval: true
 memory:
   memory_enabled: true
+_config_version: 53
+approvals:
+  destructive_slash_confirm: false
+stt:
+  enabled: true
+  provider: groq
+auxiliary:
+  vision:
+    provider: gemini
+    model: gemini-2.5-flash
+    timeout: 60
