@@ -1,0 +1,31 @@
+[Unit]
+Description=Hermes Agent Gateway - Slash (Kenedy Neves Estudio)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=slash
+Group=slash
+ExecStart=/home/slash/.hermes/hermes-agent/venv/bin/python -m hermes_cli.main gateway run
+WorkingDirectory=/home/slash/.hermes
+Environment="HOME=/home/slash"
+Environment="USER=slash"
+Environment="LOGNAME=slash"
+Environment="PATH=/home/slash/.hermes/hermes-agent/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="VIRTUAL_ENV=/home/slash/.hermes/hermes-agent/venv"
+Environment="HERMES_HOME=/home/slash/.hermes"
+Environment="TERMINAL_CWD=/home/slash"
+Restart=always
+RestartSec=5
+RestartForceExitStatus=75
+KillMode=mixed
+KillSignal=SIGTERM
+ExecReload=/bin/kill -USR1 $MAINPID
+TimeoutStopSec=210
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
