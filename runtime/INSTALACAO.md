@@ -18,7 +18,7 @@ su - slash -c 'mkdir -p ~/.hermes && cd ~/.hermes && git clone https://github.co
 - `SOUL.md` -> `/home/slash/.hermes/SOUL.md`; `AGENTS.md` -> `/home/slash/AGENTS.md` (CWD lógico); `config.yaml` -> `/home/slash/.hermes/config.yaml` (cópias neste diretório).
 - Skills desligadas: `hermes skills opt-out --remove --yes` (marcador `.no-bundled-skills`); toolsets `[]` em todas as plataformas.
 - Unit: `/etc/systemd/system/hermes-gateway-slash.service` (system unit, mesmo padrão da lahq; cópia em `hermes-gateway-slash.service`). Está **desabilitada e parada**; `TERMINAL_CWD=/home/slash` no ambiente.
-- Modelo: `openai-codex` / `gpt-6-luna`, reasoning high. **TODO: login OAuth da conta GPT do Kenedy** (`hermes auth`, como usuário slash). Nenhuma credencial da LA foi copiada.
+- Modelo: `openai-codex` / `gpt-6-luna`, reasoning high. Login OAuth da conta GPT do Kenedy feito em 25/11 16h29 por device code (`hermes auth add openai-codex --type oauth --label kenedy`, credencial #1 `kenedy`); a conta exigiu ligar "login com código de dispositivo" em Segurança e login do ChatGPT. Smoke `hermes chat -q` respondeu pelo Luna. Nenhuma credencial da LA foi copiada.
 - Firewall: `ufw allow 22/tcp` + `ufw enable` (nada mais escuta fora o SSH).
 
 ## Prova
