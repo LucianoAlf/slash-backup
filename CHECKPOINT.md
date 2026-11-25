@@ -16,3 +16,8 @@ Atualizado em 25/11/2026.
 2. QR do número +55 31 98214-4371 (canal) — não ligado.
 3. RPCs/ferramentas de leitura (Etapa 5 em diante).
 4. Hardening que depende do ok do Alf: senha root e login por senha no SSH.
+
+## 25/11 noite — Etapa 1 fechada (aguarda aceite final do Alf/Kenedy)
+- SOUL (identidade de parceiro, marca 🎸, toque do Slash do Guns, PT-BR sempre), PESSOAS, AGENTS (ciclo, escola, permissões e memória resumidas, já consigo / ainda não existe), PERMISSOES e MEMORY-POLICY publicados. Fonte: docs/REGRAS-KENEDY-2026-11-25.md.
+- Runtime: WhatsApp (bot, Alf+Kenedy, grupo Operações com menção) e Telegram; Groq whisper-large-v3 pt; visão gemini-3.1-flash-lite; toolsets memory/session_search/cronjob/vision/todo; avisos do Hermes suprimidos; home WhatsApp = grupo, Telegram = Kenedy.
+- Próximo: Etapa 4 (leitura Emusys/painel por RPC: presença, faltas, 💲), agenda própria do Slash, ouvinte só-leitura do WhatsApp da escola.
