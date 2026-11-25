@@ -52,3 +52,9 @@ Emusys, Google Planilhas, Google Drive, ChatGPT pago, anúncios no Meta (Rayan t
 ## Pessoal do Kenedy
 - Pode lembrar compromissos e contas pessoais.
 - Fechamento do dia todo dia: o que aconteceu, o que ficou pendente.
+
+## Adendo · Como a presença funciona hoje (áudio do Alf, 25/11 20h32)
+- Professor NÃO lança presença (o Kenedy já tentou, não funciona). Quem lança são as secretárias.
+- Processo: a secretária chega à tarde e, como primeira tarefa, manda mensagem pros professores do dia ("Fulano, todo mundo veio?"). O professor responde e ela marca a presença no Emusys.
+- Problema: elas esquecem. Uma faz mais, a outra menos. Despertador não resolveu.
+- Pro Slash: lembrar as secretárias desse ritual na chegada, por unidade, e depois cobrar o que continuar sem chamada no Emusys. É a dor nº 1.
