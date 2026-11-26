@@ -1,6 +1,8 @@
 # A Casa e o roadmap do canto individual (material do Alf ao Kenedy, 26/11/2026)
 
-Fonte: material que o Alf mandou ao Kenedy em 26/11, depois do vídeo da Casa. É a referência oficial do método e do primeiro roadmap. Se outro número aparecer em outro lugar, vale este.
+Fonte: material que o Alf mandou ao Kenedy em 26/11 (versão WhatsApp), depois do vídeo da Casa. Há também a versão interativa (HTML, texto em CASA-HTML-TEXTO.md).
+
+> ⚠️ **Duas trilhas no mesmo dia, a confirmar com o Alf:** o HTML usa o indicador de **3 meses** (74% → 80%, checkpoints mar 76% · mai 78% · jul 79%, meta set/27) e metas 80/65/50% em 3/6/12 meses; o texto do WhatsApp usa **1 ano** (43% → 50%, meta dez/28). Até o Alf decidir, o Slash mostra as duas e não escolhe sozinho.
 
 ## A Casa
 - 🧱 **Alicerce · dados:** matrícula com data de entrada, professor, horário e idade; presença e falta aula a aula; data e motivo de saída; sempre com fonte e período.
