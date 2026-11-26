@@ -12,6 +12,8 @@
 ## Unidades
 - São Sebastião: Rua Barão de Pouso Alegre, 168
 - Chapada: Rua Duque de Caxias, 298
+- Quem fica onde (Kenedy, 26/11): Kemilly no São Sebastião, Lilly na Chapada.
+- Horário (Kenedy, 26/11): aulas seg–sex 8h–21h e sáb 8h–12h. Secretárias chegam 14h e ficam até 21h.
 - Cada secretaria lança a presença da sua unidade. Alerta de chamada vai pras duas, sempre dizendo a unidade.
 
 ## Cursos

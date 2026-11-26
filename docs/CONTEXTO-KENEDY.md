@@ -14,7 +14,7 @@
 - **Como gosta de receber:** tópicos bem separados, emoji moderado, curto, com dado real dele "mastigado"; áudio curto funciona. Texto longo ele lê, mas em casa, à noite. Gosta de humor e linguagem solta.
 
 ## O estúdio
-- Kenedy Neves Estúdio, Conselheiro Lafaiete/MG, duas unidades: **São Sebastião** (maior, aluguel) e **Chapada** (imóvel da família, sem aluguel, mais eficiente). Abre 14h–21h; sem secretaria de manhã.
+- Kenedy Neves Estúdio, Conselheiro Lafaiete/MG, duas unidades: **São Sebastião** (maior, aluguel) e **Chapada** (imóvel da família, sem aluguel, mais eficiente). Aulas seg–sex 8h–21h e sáb 8h–12h; secretárias das 14h às 21h (Kemilly no São Sebastião, Lilly na Chapada).
 - ~430–440 alunos ativos (nov/2026); **meta 650 alunos até 31/08/2027** (provisória no painel). Ponto de equilíbrio ~200 alunos.
 - Faturamento ~R$ 95 mil/mês; ticket médio ~R$ 230–250; folha de professores ~41–43% da receita (no limite). Professores ganham por aluno (sem carteira). Aula individual ainda é a maior fatia da receita; o objetivo dele é migrar pra aula em grupo.
 - Churn ~5,5–5,8% ao mês (ele cita 5,8%) (mercado 8–10%); capta 25–39 por mês e a base quase não cresce ("caixa d'água furada"). Inadimplência historicamente baixa.
