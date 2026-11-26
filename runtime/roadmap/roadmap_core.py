@@ -66,6 +66,8 @@ def conectar():
       o_que TEXT, indicador TEXT, fonte TEXT, unidade TEXT DEFAULT '',
       ponto_partida REAL, ponto_partida_original REAL, meta REAL, prazo TEXT,
       por_que_importa TEXT,
+      onde TEXT, como TEXT, dono_funcao TEXT, dono_pessoa TEXT,
+      quanto_custa_valor REAL, quanto_custa_texto TEXT,
       g INTEGER, u INTEGER, t INTEGER, score INTEGER DEFAULT 0,
       status TEXT DEFAULT 'rascunho',
       criado_em TEXT, atualizado_em TEXT
@@ -81,6 +83,8 @@ def conectar():
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       roadmap_id INTEGER, checkpoint_id INTEGER,
       titulo TEXT NOT NULL,
+      o_que TEXT, por_que TEXT, onde TEXT, como TEXT,
+      quanto_custa_valor REAL, quanto_custa_texto TEXT,
       dono_funcao TEXT, dono_pessoa TEXT,
       prazo TEXT NOT NULL,
       urgente INTEGER DEFAULT 0, importante INTEGER DEFAULT 1,
@@ -123,6 +127,14 @@ def conectar():
       chave TEXT PRIMARY KEY, enviado_em TEXT
     );
     """)
+    # bancos criados antes do 5W2H ganham as colunas novas
+    for tab, cols in (("roadmaps", ("onde", "como", "dono_funcao", "dono_pessoa", "quanto_custa_valor REAL", "quanto_custa_texto")),
+                      ("tarefas", ("o_que", "por_que", "onde", "como", "quanto_custa_valor REAL", "quanto_custa_texto"))):
+        existentes = {r[1] for r in c.execute(f"PRAGMA table_info({tab})")}
+        for col in cols:
+            nome, _, tipo = col.partition(" ")
+            if nome not in existentes:
+                c.execute(f"ALTER TABLE {tab} ADD COLUMN {nome} {tipo or 'TEXT'}")
     # semeia só na primeira vez: INSERT (mesmo ignorado) pega trava de escrita e travaria conexões aninhadas
     if c.execute("SELECT COUNT(*) FROM funcoes").fetchone()[0] == 0:
         for f in FUNCOES:
@@ -282,6 +294,20 @@ def validar_meta(r):
     return {"completo": not faltam, "faltam": faltam, "perguntas": [PERGUNTAS_META[f] for f in faltam]}
 
 
+def validar_plano(r):
+    """Resto do plano (onde, como, quem). 'Quanto custa' é opcional: pergunta-se, mas pode ser zero/sem custo."""
+    faltam = []
+    if not (r.get("dono_funcao") or "").strip():
+        faltam.append("quem")
+    if not (r.get("onde") or "").strip():
+        faltam.append("onde")
+    if not (r.get("como") or "").strip():
+        faltam.append("como")
+    perguntas = {"quem": "Quem toca isso? (a função responsável)", "onde": "Onde isso acontece? (unidade, sala, sistema, canal)",
+                 "como": "Como vai ser feito, em linhas gerais?"}
+    return {"completo": not faltam, "faltam": faltam, "perguntas": [perguntas[f] for f in faltam]}
+
+
 def _nota(v, nome):
     if v is None or v == "":
         return None
@@ -357,7 +383,8 @@ def _status_pela_meta(r):
 
 
 def criar_roadmap(titulo, o_que="", indicador="", fonte="", ponto_partida=None, meta=None, prazo="",
-                  por_que_importa="", gravidade=None, urgencia=None, tendencia=None, unidade=""):
+                  por_que_importa="", gravidade=None, urgencia=None, tendencia=None, unidade="",
+                  onde="", como="", dono_funcao="", dono_pessoa="", quanto_custa_valor=None, quanto_custa_texto=""):
     titulo = (titulo or "").strip()
     if not titulo:
         raise ValueError("título obrigatório")
@@ -368,13 +395,46 @@ def criar_roadmap(titulo, o_que="", indicador="", fonte="", ponto_partida=None, 
          "meta": _f(meta), "prazo": prazo or None, "por_que_importa": por_que_importa, "status": "rascunho"}
     status = _status_pela_meta(r)
     n = fmt_db(agora())
+    cv, ct = _custo(quanto_custa_valor, quanto_custa_texto)
+    df = _funcao(dono_funcao, permitir_vazio=True)
     with conectar() as c:
         cur = c.execute(
             "INSERT INTO roadmaps(titulo,o_que,indicador,fonte,unidade,ponto_partida,ponto_partida_original,meta,prazo,por_que_importa,"
-            "g,u,t,score,status,criado_em,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "onde,como,dono_funcao,dono_pessoa,quanto_custa_valor,quanto_custa_texto,"
+            "g,u,t,score,status,criado_em,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (titulo, o_que or None, indicador or None, fonte or None, unidade or "", r["ponto_partida"], r["ponto_partida"],
-             r["meta"], prazo or None, por_que_importa or None, g, u, t, calcular_score(g, u, t), status, n, n))
+             r["meta"], prazo or None, por_que_importa or None, (onde or "").strip() or None, (como or "").strip() or None,
+             df, (dono_pessoa or "").strip() or None, cv, ct,
+             g, u, t, calcular_score(g, u, t), status, n, n))
         return obter_roadmap(cur.lastrowid, c)
+
+
+def reais(v):
+    """1200 -> 'R$ 1.200' · 49.9 -> 'R$ 49,90'."""
+    if v is None:
+        return ""
+    v = float(v)
+    if v == int(v):
+        return "R$ " + f"{int(v):,}".replace(",", ".")
+    return "R$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def custo_txt(valor, texto):
+    """Texto do 'quanto custa': valor e/ou explicação. Vazio quando não há."""
+    partes = []
+    if valor is not None:
+        partes.append(reais(valor))
+    if (texto or "").strip():
+        partes.append(texto.strip())
+    return " · ".join(partes)
+
+
+def _custo(valor, texto):
+    if isinstance(valor, str):
+        valor = valor.strip().lower().replace("r$", "").replace(" ", "")
+        if "," in valor:
+            valor = valor.replace(".", "")
+    return _f(valor), (texto or "").strip() or None
 
 
 def _f(v):
@@ -404,7 +464,13 @@ def atualizar_roadmap(rid, **campos):
             if v not in STATUS_ROADMAP:
                 raise ValueError("status inválido")
             novos[k] = v
-        elif k in ("titulo", "o_que", "indicador", "fonte", "unidade", "por_que_importa"):
+        elif k in ("titulo", "o_que", "indicador", "fonte", "unidade", "por_que_importa", "onde", "como", "dono_pessoa"):
+            novos[k] = v.strip()
+        elif k == "dono_funcao":
+            novos[k] = _funcao(v)
+        elif k == "quanto_custa_valor":
+            novos[k] = _custo(v, "")[0]
+        elif k == "quanto_custa_texto":
             novos[k] = v.strip()
     if not novos:
         return r
@@ -550,7 +616,10 @@ def fechar_checkpoint(cid, valor_medido, hipotese="", nova_acao=None, decisao=""
     if not ok:
         na = nova_acao
         tarefa = criar_tarefa(na["titulo"], na["prazo"], na.get("dono_funcao"), roadmap_id=cp["roadmap_id"], checkpoint_id=cid,
-                              dono_pessoa=na.get("dono_pessoa", ""), urgente=bool(na.get("urgente", True)), importante=True)
+                              dono_pessoa=na.get("dono_pessoa", ""), urgente=bool(na.get("urgente", True)), importante=True,
+                              por_que=na.get("por_que") or f"não bateu o checkpoint: {hip}", onde=na.get("onde", ""),
+                              como=na.get("como", ""), quanto_custa_valor=na.get("quanto_custa_valor"),
+                              quanto_custa_texto=na.get("quanto_custa_texto", ""))
     return {"bateu": ok, "checkpoint": obter_checkpoint(cid), "novo_ponto_partida": novo_pp,
             "meta_batida": meta_batida, "tarefa": tarefa}
 
@@ -569,12 +638,20 @@ def obter_tarefa(tid, c=None):
 
 
 def criar_tarefa(titulo, prazo, dono_funcao="", roadmap_id=None, checkpoint_id=None, dono_pessoa="",
-                 urgente=False, importante=True):
+                 urgente=False, importante=True, o_que="", por_que="", onde="", como="",
+                 quanto_custa_valor=None, quanto_custa_texto=""):
+    """Ação completa: o quê (título), por quê, onde, quando (prazo), quem (função + pessoa), como e quanto custa.
+    Sem quem e sem quando não nasce: ação sem dono e sem data é só desejo."""
     titulo = (titulo or "").strip()
     if not titulo:
         raise ValueError("título obrigatório")
+    if not str(prazo or "").strip():
+        raise ValueError("falta o quando: toda ação precisa de prazo")
+    if not (dono_funcao or "").strip():
+        raise ValueError("falta o quem: toda ação precisa de uma função dona")
     p = parse_data(prazo, "prazo")
     f = _funcao(dono_funcao)
+    cv, ct = _custo(quanto_custa_valor, quanto_custa_texto)
     if checkpoint_id:
         cp = obter_checkpoint(checkpoint_id)
         roadmap_id = roadmap_id or cp["roadmap_id"]
@@ -584,9 +661,12 @@ def criar_tarefa(titulo, prazo, dono_funcao="", roadmap_id=None, checkpoint_id=N
     n = fmt_db(agora())
     with conectar() as c:
         cur = c.execute(
-            "INSERT INTO tarefas(roadmap_id,checkpoint_id,titulo,dono_funcao,dono_pessoa,prazo,urgente,importante,quadrante,acao_sugerida,"
-            "criado_em,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            (roadmap_id, checkpoint_id, titulo, f, (dono_pessoa or "").strip() or None, p.isoformat(),
+            "INSERT INTO tarefas(roadmap_id,checkpoint_id,titulo,o_que,por_que,onde,como,quanto_custa_valor,quanto_custa_texto,"
+            "dono_funcao,dono_pessoa,prazo,urgente,importante,quadrante,acao_sugerida,criado_em,atualizado_em) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (roadmap_id, checkpoint_id, titulo, (o_que or "").strip() or None, (por_que or "").strip() or None,
+             (onde or "").strip() or None, (como or "").strip() or None, cv, ct,
+             f, (dono_pessoa or "").strip() or None, p.isoformat(),
              int(bool(urgente)), int(bool(importante)), q, acao, n, n))
         return obter_tarefa(cur.lastrowid, c)
 
@@ -598,11 +678,17 @@ def _tarefa_aberta(tid):
     return t
 
 
-def atualizar_tarefa(tid, titulo="", urgente=None, importante=None):
+def atualizar_tarefa(tid, titulo="", urgente=None, importante=None, o_que="", por_que="", onde="", como="",
+                     quanto_custa_valor=None, quanto_custa_texto=""):
     t = _tarefa_aberta(tid)
     novos = {}
     if titulo:
         novos["titulo"] = titulo.strip()
+    for k, v in (("o_que", o_que), ("por_que", por_que), ("onde", onde), ("como", como), ("quanto_custa_texto", quanto_custa_texto)):
+        if (v or "").strip():
+            novos[k] = v.strip()
+    if quanto_custa_valor not in (None, ""):
+        novos["quanto_custa_valor"] = _custo(quanto_custa_valor, "")[0]
     u = t["urgente"] if urgente is None else int(bool(urgente))
     i = t["importante"] if importante is None else int(bool(importante))
     q, acao = classificar(u, i, t["dono_funcao"])
@@ -864,6 +950,9 @@ def linha_tarefa(t, com_id=True):
     resto = f"{quem(t['dono_funcao'], t['dono_pessoa'])} · {_prazo_humano(t['prazo'])}"
     if t["status"] == "aberta":
         s += f"\n    _{resto}_" + (f" `#{t['id']}`" if com_id else "")
+        custo = custo_txt(t.get("quanto_custa_valor"), t.get("quanto_custa_texto"))
+        if custo:
+            s += f"\n    💰 {custo}"
     return s
 
 
@@ -886,6 +975,15 @@ def painel(rid, max_tarefas=8):
         linhas.append("_" + " · ".join(sub) + "_")
     if r["por_que_importa"]:
         linhas.append(f"_Por que importa: {r['por_que_importa']}_")
+    if r.get("dono_funcao"):
+        linhas.append(f"_Dono: {quem(r['dono_funcao'], r.get('dono_pessoa'))}_" + (f" · _{r['onde']}_" if r.get("onde") else ""))
+    elif r.get("onde"):
+        linhas.append(f"_Onde: {r['onde']}_")
+    if r.get("como"):
+        linhas.append(f"_Como: {r['como']}_")
+    custo = custo_txt(r.get("quanto_custa_valor"), r.get("quanto_custa_texto"))
+    if custo:
+        linhas.append(f"💰 {custo}")
     if cps:
         linhas += ["", "🚩 *CHECKPOINTS*"]
         for cp in cps:

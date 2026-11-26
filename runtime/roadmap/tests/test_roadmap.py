@@ -131,6 +131,78 @@ class TestTarefas(Base):
             R.criar_tarefa("x", "amanhã", "direção")
 
 
+class TestCincoW2H(Base):
+    def test_acao_sem_quem_ou_sem_quando_nao_nasce(self):
+        with self.assertRaisesRegex(ValueError, "falta o quem"):
+            R.criar_tarefa("Ligar pros pais", "2026-12-01", "")
+        with self.assertRaisesRegex(ValueError, "falta o quando"):
+            R.criar_tarefa("Ligar pros pais", "", "secretaria")
+        with self.assertRaisesRegex(ValueError, "falta o quem"):
+            R.criar_tarefa("Ligar pros pais", "2026-12-01", "  ", dono_pessoa="Lilly")  # só nome não basta: dono é função
+        self.assertEqual(R.listar_tarefas(), [])
+
+    def test_acao_completa_guarda_tudo(self):
+        t = R.criar_tarefa("Gravar 30s do aluno cantando", "2026-12-10", "professor", por_que="aluno vê a própria evolução",
+                           onde="sala de canto, São Sebastião", como="celular do professor, na aula da semana 4",
+                           quanto_custa_valor="1.200,50", quanto_custa_texto="material de gravação")
+        self.assertEqual((t["por_que"], t["onde"], t["quanto_custa_valor"]), ("aluno vê a própria evolução", "sala de canto, São Sebastião", 1200.5))
+        self.assertIn("celular", t["como"])
+        self.assertEqual(R.custo_txt(t["quanto_custa_valor"], t["quanto_custa_texto"]), "R$ 1.200,50 · material de gravação")
+
+    def test_custo_opcional_e_formato(self):
+        t = R.criar_tarefa("x", "2026-12-10", "direção")
+        self.assertIsNone(t["quanto_custa_valor"])
+        self.assertEqual(R.custo_txt(None, ""), "")
+        self.assertEqual(R.reais(300), "R$ 300")
+        self.assertEqual(R.reais(49.9), "R$ 49,90")
+        self.assertEqual(R.custo_txt(None, "sem custo, só tempo"), "sem custo, só tempo")
+
+    def test_atualizar_tarefa_completa_detalhes(self):
+        t = R.criar_tarefa("x", "2026-12-10", "direção")
+        t = R.atualizar_tarefa(t["id"], por_que="p", onde="o", como="c", quanto_custa_valor=50)
+        self.assertEqual((t["por_que"], t["onde"], t["como"], t["quanto_custa_valor"]), ("p", "o", "c", 50.0))
+
+    def test_roadmap_plano_falta_quem_onde_como(self):
+        r = self.roadmap()
+        self.assertEqual(R.validar_plano(r)["faltam"], ["quem", "onde", "como"])
+        r = R.atualizar_roadmap(r["id"], dono_funcao="pedagógico", onde="canto, as duas unidades", como="protocolo dos 90 dias",
+                                quanto_custa_valor=0, quanto_custa_texto="sem custo, tempo da equipe")
+        self.assertTrue(R.validar_plano(r)["completo"])
+        self.assertEqual(r["dono_funcao"], "pedagógico")
+
+    def test_painel_mostra_custo_quando_ha(self):
+        r = self.roadmap(onde="canto, as duas unidades", como="protocolo dos 90 dias", dono_funcao="pedagógico",
+                         quanto_custa_valor=2500, quanto_custa_texto="evento de apresentação")
+        R.criar_tarefa("Reservar o espaço", "2026-12-10", "secretaria", roadmap_id=r["id"], quanto_custa_valor=300)
+        R.criar_tarefa("Chamar os pais", "2026-12-11", "secretaria", roadmap_id=r["id"])
+        txt = R.painel(r["id"])
+        self.assertIn("💰 R$ 2.500 · evento de apresentação", txt)
+        self.assertIn("💰 R$ 300", txt)
+        self.assertEqual(txt.count("💰"), 2)  # tarefa sem custo não mostra linha
+        self.assertIn("_Dono: pedagógico_ · _canto, as duas unidades_", txt)
+        self.assertIn("_Como: protocolo dos 90 dias_", txt)
+
+    def test_nao_bateu_leva_o_contexto_pra_nova_acao(self):
+        r = self.roadmap()
+        cp = R.criar_checkpoint(r["id"], "2027-06-05", 46, "confere")
+        res = R.fechar_checkpoint(cp["id"], 44, hipotese="professor X perde aluno", nova_acao={
+            "titulo": "Conversa com professor X", "dono_funcao": "pedagógico", "prazo": "2027-06-12", "onde": "sala dos professores",
+            "como": "conversa de 30 min com os números", "quanto_custa_texto": "sem custo"})
+        t = res["tarefa"]
+        self.assertIn("professor X perde aluno", t["por_que"])
+        self.assertEqual((t["onde"], t["quanto_custa_texto"]), ("sala dos professores", "sem custo"))
+
+    def test_migracao_de_banco_antigo(self):
+        import sqlite3
+        c = sqlite3.connect(R.DB)
+        c.executescript("CREATE TABLE tarefas (id INTEGER PRIMARY KEY, titulo TEXT, dono_funcao TEXT, prazo TEXT, status TEXT);"
+                        "CREATE TABLE roadmaps (id INTEGER PRIMARY KEY, titulo TEXT, status TEXT);")
+        c.commit()
+        c.close()
+        cols = {r[1] for r in R.conectar().execute("PRAGMA table_info(tarefas)")}
+        self.assertTrue({"o_que", "por_que", "onde", "como", "quanto_custa_valor", "quanto_custa_texto"} <= cols)
+
+
 class TestCheckpoint(Base):
     def test_bateu_novo_ponto_de_partida(self):
         r = self.roadmap()

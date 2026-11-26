@@ -12,20 +12,21 @@ Acompanhamento de metas do Kenedy Neves Estúdio pelo método da Casa (alicerce 
 | `roadmap_mcp.py` | Conector MCP `roadmap` (stdio, mesmo SDK da agenda: `mcp.server.mcpserver.MCPServer`). |
 | `roadmap_lembretes.py` | Cron sem IA a cada minuto. Aviso único e idempotente (tabela `avisos`). |
 | `skills/entrevista-roadmap/SKILL.md` | Roteiro da entrevista: uma pergunta por mensagem, sem jargão, só cria após "pode". |
-| `tests/test_roadmap.py` | 39 testes (unittest, banco temporário, relógio simulado). |
+| `tests/test_roadmap.py` | 47 testes (unittest, banco temporário, relógio simulado). |
 
 ### Entidades
-`funcoes` (função → pessoa, editável; padrão: direção = Kenedy, demais vazias) · `roadmaps` (meta com as 5 respostas + nota gravidade/urgência/tendência e score) · `checkpoints` (data, valor alvo, valor medido, status pendente/segue/ajustar, por que existe, hipótese) · `tarefas` (dono por função + pessoa opcional, prazo, urgente/importante → quadrante e ação sugerida fazer/agendar/delegar/eliminar) · `reprogramacoes` (histórico de prazo e dono) · `rituais` (semanal, mensal, n-ésima semana, trimestral; duração; dono; pauta; antecedência do aviso) · `medicoes` (indicador, valor, data, decisão).
+`funcoes` (função → pessoa, editável; padrão: direção = Kenedy, demais vazias) · `roadmaps` (meta com as 5 respostas + plano onde/como/dono/quanto custa + nota gravidade/urgência/tendência e score) · `checkpoints` (data, valor alvo, valor medido, status pendente/segue/ajustar, por que existe, hipótese) · `tarefas` (ação completa: o_que, por_que, onde, como, quanto_custa_valor/texto, dono por função + pessoa opcional, prazo, urgente/importante → quadrante e ação sugerida fazer/agendar/delegar/eliminar) · `reprogramacoes` (histórico de prazo e dono) · `rituais` (semanal, mensal, n-ésima semana, trimestral; duração; dono; pauta; antecedência do aviso) · `medicoes` (indicador, valor, data, decisão).
 
 ### Regras que o código garante
 - **Meta redonda:** `validar_meta` devolve qual das 5 perguntas falta (o quê, como meço, hoje→meta, por que importa, até quando). Meta incompleta fica `rascunho` e vira `ativo` sozinha quando completa.
+- **Ação completa (acréscimo do Alf):** toda ação e o roadmap seguem o-quê/por-quê/onde/quando/quem/como/quanto-custa (a entrevista pergunta sem dizer o nome do método). Mapa: quando = `prazo`, quem = `dono_funcao` (+ `dono_pessoa`). **Ação sem quem ou sem quando não é criada** (erro explica). Custo é opcional (valor em R$ e/ou texto, "sem custo" vale); `validar_plano` lista o que falta de quem/onde/como no roadmap. O painel mostra 💰 só quando há custo. Bancos criados antes ganham as colunas novas sozinhos.
 - **Fila:** nota = gravidade × urgência × tendência (1 a 5 cada); maior vai primeiro (`priorizar`).
 - **Tarefa:** urgente+importante = fazer; só importante = agendar; só urgente = delegar; nenhuma = eliminar. Dono que não é da direção → sugere delegar (exceto eliminar).
 - **Fechar checkpoint:** bateu → segue e o valor medido vira o novo ponto de partida (se bateu a meta final, o roadmap vira `batida`); não bateu → **exige hipótese + nova ação com função dona e prazo**, senão erro e nada é gravado; a ação vira tarefa ligada ao checkpoint. Meta que desce (churn) é detectada pelo sinal meta < ponto de partida.
 - **Jargão fica por dentro:** textos pro Kenedy nunca trazem SMART/GUT/Eisenhower/quadrante/score.
 
-### Ferramentas MCP (`roadmap_*`)
-`agora` · `criar` · `listar` · `atualizar` · `validar` · `painel` · `checkpoint_criar` · `checkpoint_editar` · `checkpoint_fechar` · `medir` · `tarefa_criar` · `tarefa_listar` · `tarefa_concluir` · `tarefa_reprogramar` · `tarefa_delegar` · `tarefa_cancelar` · `ritual_criar` · `ritual_listar` · `ritual_editar` · `funcoes` · `funcao_definir`.
+### Ferramentas MCP (`roadmap_*`, 22)
+`agora` · `criar` · `listar` · `atualizar` · `validar` · `painel` · `checkpoint_criar` · `checkpoint_editar` · `checkpoint_fechar` · `medir` · `tarefa_criar` · `tarefa_editar` · `tarefa_listar` · `tarefa_concluir` · `tarefa_reprogramar` · `tarefa_delegar` · `tarefa_cancelar` · `ritual_criar` · `ritual_listar` · `ritual_editar` · `funcoes` · `funcao_definir`.
 
 ## Lembretes (`roadmap_lembretes.py`)
 - Tarefa **vence amanhã**, **vence hoje**, **venceu** (pergunta "Reprogramo, passo pra alguém ou cancelo?"). Só a partir das 9h (`SLASH_ROADMAP_HORA_AVISO`). Cada estágio sai uma vez por prazo; reprogramar reabre os avisos. Cron parado manda só o estágio atual, nunca aviso velho.

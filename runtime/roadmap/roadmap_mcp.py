@@ -18,17 +18,23 @@ def _erro(e):
 
 def _fmt_roadmap(r):
     v = R.validar_meta(r)
+    p = R.validar_plano(r)
     return {"id": r["id"], "titulo": r["titulo"], "status": r["status"], "o_que": r["o_que"], "indicador": r["indicador"],
             "fonte": r["fonte"], "unidade": r["unidade"], "ponto_partida": r["ponto_partida"], "meta": r["meta"], "prazo": r["prazo"],
-            "por_que_importa": r["por_que_importa"], "gravidade": r["g"], "urgencia": r["u"], "tendencia": r["t"],
+            "por_que_importa": r["por_que_importa"], "onde": r["onde"], "como": r["como"],
+            "dono_funcao": r["dono_funcao"], "dono_pessoa": r["dono_pessoa"],
+            "quanto_custa_valor": r["quanto_custa_valor"], "quanto_custa_texto": r["quanto_custa_texto"],
+            "gravidade": r["g"], "urgencia": r["u"], "tendencia": r["t"],
             "nota": r["score"], "lugar_na_fila": R.faixa(r["score"]), "meta_completa": v["completo"],
-            "falta_responder": v["perguntas"]}
+            "falta_responder": v["perguntas"], "plano_completo": p["completo"], "falta_do_plano": p["perguntas"]}
 
 
 def _fmt_tarefa(t):
     return {"id": t["id"], "titulo": t["titulo"], "roadmap_id": t["roadmap_id"], "checkpoint_id": t["checkpoint_id"],
             "dono_funcao": t["dono_funcao"], "dono_pessoa": t["dono_pessoa"], "dono": R.quem(t["dono_funcao"], t["dono_pessoa"]),
-            "prazo": t["prazo"], "urgente": bool(t["urgente"]), "importante": bool(t["importante"]),
+            "prazo": t["prazo"], "o_que": t["o_que"] or t["titulo"], "por_que": t["por_que"], "onde": t["onde"], "como": t["como"],
+            "quanto_custa_valor": t["quanto_custa_valor"], "quanto_custa_texto": t["quanto_custa_texto"],
+            "urgente": bool(t["urgente"]), "importante": bool(t["importante"]),
             "acao_sugerida": t["acao_sugerida"], "status": t["status"], "linha_whatsapp": R.linha_tarefa(t)}
 
 
@@ -51,14 +57,18 @@ def roadmap_agora() -> dict:
 @app.tool()
 def roadmap_criar(titulo: str, o_que: str = "", indicador: str = "", fonte: str = "", ponto_partida: str = "", meta: str = "",
                   prazo: str = "", por_que_importa: str = "", gravidade: int = 0, urgencia: int = 0, tendencia: int = 0,
-                  unidade: str = "%") -> dict:
+                  unidade: str = "%", onde: str = "", como: str = "", dono_funcao: str = "", dono_pessoa: str = "",
+                  quanto_custa_valor: str = "", quanto_custa_texto: str = "") -> dict:
     """Cria o roadmap (a meta) depois que o Kenedy disse 'pode'. Campos das 5 perguntas: o_que (o quê, exatamente), indicador + fonte
     (como mede e de onde vem o número), ponto_partida + meta (números; unidade '%' ou 'alunos'), por_que_importa, prazo ('AAAA-MM-DD').
     gravidade/urgencia/tendencia: notas 1 a 5 dadas pelo Kenedy (quanto dói, quanto dá pra esperar, se piora sozinho).
-    Meta incompleta fica como rascunho e o retorno diz o que falta perguntar (falta_responder)."""
+    Plano do roadmap: onde (unidade/sala/sistema), como (em linhas gerais), dono_funcao (+ dono_pessoa) e quanto_custa_valor (R$, opcional) /
+    quanto_custa_texto (explicação, ex.: 'sem custo, só tempo da coordenação').
+    Meta incompleta fica como rascunho e o retorno diz o que falta perguntar (falta_responder, falta_do_plano)."""
     try:
         r = R.criar_roadmap(titulo, o_que, indicador, fonte, ponto_partida, meta, prazo, por_que_importa,
-                            gravidade or None, urgencia or None, tendencia or None, unidade)
+                            gravidade or None, urgencia or None, tendencia or None, unidade, onde, como, dono_funcao, dono_pessoa,
+                            quanto_custa_valor, quanto_custa_texto)
         return _ok(roadmap=_fmt_roadmap(r))
     except Exception as e:
         return _erro(e)
@@ -78,13 +88,16 @@ def roadmap_listar(status: str = "") -> dict:
 @app.tool()
 def roadmap_atualizar(id: int, titulo: str = "", o_que: str = "", indicador: str = "", fonte: str = "", ponto_partida: str = "",
                       meta: str = "", prazo: str = "", por_que_importa: str = "", gravidade: int = 0, urgencia: int = 0,
-                      tendencia: int = 0, unidade: str = "", status: str = "") -> dict:
+                      tendencia: int = 0, unidade: str = "", status: str = "", onde: str = "", como: str = "",
+                      dono_funcao: str = "", dono_pessoa: str = "", quanto_custa_valor: str = "", quanto_custa_texto: str = "") -> dict:
     """Altera o roadmap pelo id (só os campos informados mudam). Rascunho vira ativo sozinho quando a meta fica completa.
     status só pra cancelar ('cancelado') ou reabrir ('ativo')."""
     try:
         r = R.atualizar_roadmap(id, titulo=titulo, o_que=o_que, indicador=indicador, fonte=fonte, ponto_partida=ponto_partida,
                                 meta=meta, prazo=prazo, por_que_importa=por_que_importa, gravidade=gravidade or None,
-                                urgencia=urgencia or None, tendencia=tendencia or None, unidade=unidade, status=status)
+                                urgencia=urgencia or None, tendencia=tendencia or None, unidade=unidade, status=status,
+                                onde=onde, como=como, dono_funcao=dono_funcao, dono_pessoa=dono_pessoa,
+                                quanto_custa_valor=quanto_custa_valor, quanto_custa_texto=quanto_custa_texto)
         return _ok(roadmap=_fmt_roadmap(r))
     except Exception as e:
         return _erro(e)
@@ -92,10 +105,13 @@ def roadmap_atualizar(id: int, titulo: str = "", o_que: str = "", indicador: str
 
 @app.tool()
 def roadmap_validar(id: int) -> dict:
-    """Confere se a meta está redonda e devolve as perguntas que ainda faltam fazer ao Kenedy (uma por vez, na ordem)."""
+    """Confere se a meta (o quê, como meço, hoje→meta, por quê, até quando) e o plano (quem, onde, como) estão redondos e devolve as
+    perguntas que ainda faltam fazer ao Kenedy (uma por vez, na ordem). Custo é opcional: pergunte, mas aceite 'sem custo'."""
     try:
-        v = R.validar_meta(R.obter_roadmap(id))
-        return _ok(meta_completa=v["completo"], falta_responder=v["perguntas"])
+        r = R.obter_roadmap(id)
+        v, p = R.validar_meta(r), R.validar_plano(r)
+        return _ok(meta_completa=v["completo"], falta_responder=v["perguntas"],
+                   plano_completo=p["completo"], falta_do_plano=p["perguntas"])
     except Exception as e:
         return _erro(e)
 
@@ -133,12 +149,14 @@ def roadmap_checkpoint_editar(id: int, data: str = "", valor_alvo: str = "", por
 
 @app.tool()
 def roadmap_checkpoint_fechar(id: int, valor_medido: str, hipotese: str = "", acao_titulo: str = "", acao_funcao: str = "",
-                              acao_prazo: str = "", acao_pessoa: str = "", decisao: str = "", data_medicao: str = "") -> dict:
+                              acao_prazo: str = "", acao_pessoa: str = "", decisao: str = "", data_medicao: str = "",
+                              acao_onde: str = "", acao_como: str = "", acao_custo_valor: str = "", acao_custo_texto: str = "") -> dict:
     """Fecha o checkpoint com o número medido. Bateu: segue e o número vira o novo ponto de partida.
     Não bateu: exige hipotese (o que travou) + nova ação com dono (acao_funcao: coordenação | secretaria | professor | pedagógico |
     direção | financeiro | vendas) e prazo ('AAAA-MM-DD'); a ação vira tarefa sozinha. Sem isso, devolve erro dizendo o que falta."""
     try:
-        na = {"titulo": acao_titulo, "dono_funcao": acao_funcao, "prazo": acao_prazo, "dono_pessoa": acao_pessoa} if (acao_titulo or acao_funcao or acao_prazo) else None
+        na = {"titulo": acao_titulo, "dono_funcao": acao_funcao, "prazo": acao_prazo, "dono_pessoa": acao_pessoa, "onde": acao_onde,
+              "como": acao_como, "quanto_custa_valor": acao_custo_valor, "quanto_custa_texto": acao_custo_texto} if (acao_titulo or acao_funcao or acao_prazo) else None
         r = R.fechar_checkpoint(id, valor_medido, hipotese, na, decisao, data_medicao)
         return _ok(bateu=r["bateu"], novo_ponto_partida=r["novo_ponto_partida"], meta_batida=r["meta_batida"],
                    tarefa=_fmt_tarefa(r["tarefa"]) if r["tarefa"] else None,
@@ -162,13 +180,29 @@ def roadmap_medir(roadmap_id: int, valor: str, data: str = "", decisao: str = ""
 
 @app.tool()
 def roadmap_tarefa_criar(titulo: str, prazo: str, dono_funcao: str, urgente: bool = False, importante: bool = True,
-                         roadmap_id: int = 0, checkpoint_id: int = 0, dono_pessoa: str = "") -> dict:
-    """Cria uma ação com dono e prazo ('AAAA-MM-DD'). dono_funcao: coordenação | secretaria | professor | pedagógico | direção | financeiro | vendas.
+                         roadmap_id: int = 0, checkpoint_id: int = 0, dono_pessoa: str = "", por_que: str = "", onde: str = "",
+                         como: str = "", quanto_custa_valor: str = "", quanto_custa_texto: str = "", o_que: str = "") -> dict:
+    """Cria uma ação completa: titulo (o quê), por_que, onde, prazo ('AAAA-MM-DD' = quando), dono_funcao/dono_pessoa (quem), como e
+    quanto custa (quanto_custa_valor em R$ opcional + quanto_custa_texto). Sem dono_funcao e sem prazo a ferramenta recusa: ação sem
+    dono e sem data não existe. Pergunte por_que/onde/como/custo antes de criar (custo pode ser 'sem custo').
+    dono_funcao: coordenação | secretaria | professor | pedagógico | direção | financeiro | vendas.
     urgente/importante vêm da conversa (o Kenedy não vê esses nomes). O retorno traz acao_sugerida: fazer | agendar | delegar | eliminar.
     Se for 'delegar', ofereça passar pra função certa; se for 'eliminar', pergunte se vale mesmo manter."""
     try:
-        t = R.criar_tarefa(titulo, prazo, dono_funcao, roadmap_id or None, checkpoint_id or None, dono_pessoa, urgente, importante)
+        t = R.criar_tarefa(titulo, prazo, dono_funcao, roadmap_id or None, checkpoint_id or None, dono_pessoa, urgente, importante,
+                           o_que, por_que, onde, como, quanto_custa_valor, quanto_custa_texto)
         return _ok(tarefa=_fmt_tarefa(t))
+    except Exception as e:
+        return _erro(e)
+
+
+@app.tool()
+def roadmap_tarefa_editar(id: int, titulo: str = "", por_que: str = "", onde: str = "", como: str = "", quanto_custa_valor: str = "",
+                          quanto_custa_texto: str = "", o_que: str = "") -> dict:
+    """Completa ou corrige os detalhes de uma ação aberta (só os campos informados mudam). Prazo e dono mudam por reprogramar/delegar."""
+    try:
+        return _ok(tarefa=_fmt_tarefa(R.atualizar_tarefa(id, titulo=titulo, o_que=o_que, por_que=por_que, onde=onde, como=como,
+                                                         quanto_custa_valor=quanto_custa_valor, quanto_custa_texto=quanto_custa_texto)))
     except Exception as e:
         return _erro(e)
 
