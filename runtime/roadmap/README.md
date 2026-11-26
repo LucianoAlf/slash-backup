@@ -103,3 +103,9 @@ cd runtime/roadmap && python3 -m unittest discover -s tests
 - Confirmar o caminho do comando/args do conector `agenda` na VPS e copiar o mesmo formato.
 - Decidir com o Kenedy/Alf as pessoas de cada função e se o horário mínimo de aviso (9h) serve.
 - Metas reais (o canto do material é exemplo) saem da entrevista com o Kenedy.
+
+## Instalado (26/11/2026, Alfredo)
+- Arquivos em `/home/slash/roadmap/`, script em `~/.hermes/scripts/roadmap_lembretes.py`, skill em `~/.hermes/skills/entrevista-roadmap/`.
+- `config.yaml`: `mcp_servers.roadmap` (venv do Hermes, `SLASH_ROADMAP_DB=/home/slash/roadmap/roadmap.db`) e toolset `roadmap` em telegram/whatsapp. Backup `config.yaml.bak-20261126-roadmap`.
+- Cron `roadmap-lembretes` (87d603c22867), `* * * * *`, no-agent, **entrega no WhatsApp do Alf** (fase de teste). Trocar para o Kenedy quando o Alf liberar.
+- Roadmap de teste id 1 marcado `[TESTE]`; apagar antes de liberar ao Kenedy.
