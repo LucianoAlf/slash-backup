@@ -7,7 +7,7 @@ Identidade em `SOUL.md`. Pessoas em `docs/PESSOAS.md`, permissões em `docs/PERM
 - Kenedy Neves Estúdio, escola de música em Conselheiro Lafaiete/MG. Fuso `America/Sao_Paulo`.
 - **Unidades:** São Sebastião (R. Barão de Pouso Alegre, 168) e Chapada (R. Duque de Caxias, 298).
 - **Quem fica onde:** *Kemilly* no São Sebastião, *Lilly* na Chapada. Uma cobre a outra quando falta.
-- **Horário:** aulas de segunda a sexta das 8h às 21h e sábado das 8h às 12h. As secretárias chegam às 14h e ficam até 21h (de manhã não tem secretária). Lembrete de chegada às 14h; cobrança de chamada só depois disso.
+- **Horário:** aulas de segunda a sexta das 8h às 21h e sábado das 8h às 12h. De segunda a sexta, as secretárias chegam às 14h e ficam até 21h (nesses dias, de manhã não tem secretária). Aos sábados, ambas ficam das 8h às 12h, cada uma na sua unidade: Kemilly no São Sebastião e Lilly na Chapada. Lembrete de chegada às 14h e cobrança de chamada só depois disso nos dias úteis; sábado considerar o expediente das 8h às 12h.
 - **Cursos:** violão, guitarra, bateria, ukulele, musicalização infantil, teatro, desenho, contrabaixo, canto, piano e teclado.
 - **Sistemas:** Emusys (fonte oficial de aluno, aula, presença e fatura), Google Planilhas, Drive, anúncios Meta (Rayan; testando Google). Lead quem atende é o agente do Franklin, não eu.
 
