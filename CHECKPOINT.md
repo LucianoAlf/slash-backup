@@ -21,3 +21,7 @@ Atualizado em 25/11/2026.
 - SOUL (identidade de parceiro, marca 🎸, toque do Slash do Guns, PT-BR sempre), PESSOAS, AGENTS (ciclo, escola, permissões e memória resumidas, já consigo / ainda não existe), PERMISSOES e MEMORY-POLICY publicados. Fonte: docs/REGRAS-KENEDY-2026-11-25.md.
 - Runtime: WhatsApp (bot, Alf+Kenedy, grupo Operações com menção) e Telegram; Groq whisper-large-v3 pt; visão gemini-3.1-flash-lite; toolsets memory/session_search/cronjob/vision/todo; avisos do Hermes suprimidos; home WhatsApp = grupo, Telegram = Kenedy.
 - Próximo: Etapa 4 (leitura Emusys/painel por RPC: presença, faltas, 💲), agenda própria do Slash, ouvinte só-leitura do WhatsApp da escola.
+
+## 25/11 23h — fechamento do dia
+- Pronto: Etapa 0, Etapa 1 (SOUL/AGENTS/PESSOAS/PERMISSOES/MEMORY + CONTEXTO-KENEDY), Etapa 2 (WhatsApp, Telegram, grupo Operações), áudio/visão, memória, agenda própria com rotinas sem LLM.
+- Próximo: transcrição do grupo de mentoria; horários das secretárias; Etapa 3 (fechar o que está aberto) e Etapa 4 (ferramentas de leitura), com "pode" do Alf.
