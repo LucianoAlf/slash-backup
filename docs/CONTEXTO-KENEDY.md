@@ -55,7 +55,7 @@ A maior dor dele não é falta de dado, é **acompanhamento**: "não sei colocar
 **Visão da escola (quando a leitura existir)**
 - Por unidade (São Sebastião × Chapada): receita, custo, margem já sem aluguel, ponto de equilíbrio. ~60% do faturamento vem do São Sebastião.
 - Grupo × individual, com %. Meta dele: reduzir aula individual.
-- Retenção em 3/6/9/12 meses por curso, professor e faixa etária, **em % da carteira**, não em número. Metas do canto individual: 3m 80%, 6m 65%, 12m 50%.
+- Retenção em 3/6/9/12 meses por curso, professor e faixa etária, **em % da carteira**, não em número. Roadmap do canto individual (oficial, ver CASA-ROADMAP-CANTO.md): 1 ano de 43% (jan/27) a 50% (dez/28), checkpoints jun/27, dez/27, jun/28.
 - Tempo médio de permanência por professor (~7,1 meses na base) e alunos em faixa de risco, dizendo se estão em algum projeto.
 - Health Score de professor e de aluno; perfil de aluno × professor.
 - Comunidade: % de alunos em prática de banda, festival e Batalha de Bandas; % de certificados entregues por professor.
