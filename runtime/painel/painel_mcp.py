@@ -194,7 +194,7 @@ def plano_propor(operacao: str, parametros: dict, resumo: str) -> dict:
     reprogramar, delegar, concluir, cancelar, fechar checkpoint ou propor alteração de meta/KR/cenário.
     Operações: plano_salvar_rascunho, plano_atualizar, plano_cancelar, checkpoint_criar, checkpoint_editar,
     checkpoint_fechar, tarefa_criar, tarefa_editar, tarefa_concluir, tarefa_cancelar, tarefa_reprogramar,
-    tarefa_delegar, ritual_criar, ritual_editar, ritual_desativar, propor_alteracao (meta, cenário, KR, departamento e
+    tarefa_delegar, tarefa_prioridade (tarefa_id, versao_esperada, urgente, importante, motivo), ritual_criar, ritual_editar, ritual_desativar, propor_alteracao (meta, cenário, KR, departamento e
     dono de função só por proposta; o Kenedy aprova no painel). resumo: o que vai ser gravado em linguagem simples.
     Depois mande EXATAMENTE: o resumo + "Registro assim? Sim/Não" e espere a resposta. Não grava nada ainda."""
     try:

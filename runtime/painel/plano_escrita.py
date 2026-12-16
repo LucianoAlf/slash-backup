@@ -31,6 +31,7 @@ OPERACOES_ESCRITA = {
     "plano_salvar_rascunho", "plano_atualizar", "plano_cancelar",
     "checkpoint_criar", "checkpoint_editar", "checkpoint_fechar",
     "tarefa_criar", "tarefa_editar", "tarefa_concluir", "tarefa_cancelar", "tarefa_reprogramar", "tarefa_delegar",
+    "tarefa_prioridade",
     "ritual_criar", "ritual_editar", "ritual_desativar",
     "propor_alteracao",
 }
