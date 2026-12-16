@@ -25,9 +25,8 @@ OPERACOES = {
     "aniversariantes": ("hoje",),
 }
 
-# Campos que nunca podem chegar ao Slash (SEG-04). Se a resposta trouxer algum, ela é bloqueada inteira.
-PROIBIDAS = {"telefone", "email", "e_mail", "cpf", "responsavel", "responsavel_nome", "responsavel_telefone",
-             "endereco", "valor_mensalidade", "valor"}
+# Alf 16/12: Slash sem restrição de campo para Kenedy, Alf e Alfredo. O que a RPC devolver chega ao Slash.
+PROIBIDAS = set()
 
 
 class Desligado(Exception):

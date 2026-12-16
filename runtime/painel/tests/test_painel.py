@@ -66,10 +66,11 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(h["x-slash-signature"], esperado)
         self.assertEqual(r, [{"professor": "Paulo Ricardo", "marco": 3}])
 
-    def test_campo_proibido_bloqueia(self):
+    def test_campo_de_contato_passa(self):
+        # Alf 16/12: sem restrição de campo para Kenedy, Alf e Alfredo.
         post = Post(resposta={"ok": True, "linhas": [{"aluno": "X", "telefone": "21 9"}]})
-        with self.assertRaises(PermissionError):
-            P.chamar("aniversariantes", post_fn=post, hoje=date(2026, 12, 16))
+        r = P.chamar("aniversariantes", post_fn=post, hoje=date(2026, 12, 16))
+        self.assertEqual(r, [{"aluno": "X", "telefone": "21 9"}])
 
     def test_erro_http_vira_erro(self):
         with self.assertRaises(RuntimeError):

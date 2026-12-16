@@ -16,7 +16,7 @@ Contrato HTTP: `docs/CONTRATO-SLASH-CONSULTA-v1.md`. Desde 16/12/2026 o Slash n�
 
 - Só as 5 operações da lista `OPERACOES`; nome ou parâmetro fora dela é recusado antes de qualquer pedido. Sem SQL.
 - Pedido só por HTTPS, assinado com HMAC-SHA256 de (timestamp + corpo). A Edge Function recusa assinatura errada ou timestamp com mais de 5 min.
-- Campo de contato ou valor individual na resposta (`PROIBIDAS`) bloqueia a resposta inteira.
+- Sem filtro de campo (Alf 16/12): o que a RPC devolver chega ao Slash, que atende só Kenedy, Alf e Alfredo.
 - **Desligado por padrão:** sem `SLASH_PAINEL_LIGADO=1` e sem `SLASH_CONSULTA_URL` nenhum pedido sai e o Slash diz que ainda não tem acesso.
 
 ## Credencial
