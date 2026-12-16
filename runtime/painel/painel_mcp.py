@@ -4,6 +4,7 @@ sys.path.insert(0, os.environ.get("SLASH_PAINEL_DIR", "/home/slash/painel"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import painel_core as P
 import vigia_registro as V
+import plano_escrita as E
 from mcp.server.mcpserver import MCPServer
 
 app = MCPServer("painel")
@@ -178,6 +179,42 @@ def slash_anotar_pedido_painel(quem: str, o_que: str, tipo: str = "acao", quando
         return {"ok": True, "dizer": "Anotado. Vou registrar no painel com o Alf."}
     except Exception as e:
         return {"ok": False, "erro": str(e)}
+
+
+# Escrita do plano no painel: só aparece com SLASH_PLANO_ESCRITA=1 (depois que o Codex publicar as operações).
+escrita_plano = app.tool() if E.ligado() else (lambda f: f)
+
+
+@escrita_plano
+def plano_propor(operacao: str, parametros: dict, resumo: str) -> dict:
+    """Primeiro passo para GRAVAR no plano do painel (Minha Escola 2027): criar/editar plano, checkpoint, tarefa, ritual,
+    reprogramar, delegar, concluir, cancelar, fechar checkpoint ou propor alteração de meta/KR/cenário.
+    Operações: plano_salvar_rascunho, plano_atualizar, plano_cancelar, checkpoint_criar, checkpoint_editar,
+    checkpoint_fechar, tarefa_criar, tarefa_editar, tarefa_concluir, tarefa_cancelar, tarefa_reprogramar,
+    tarefa_delegar, ritual_criar, ritual_editar, ritual_desativar, propor_alteracao (meta, cenário, KR, departamento e
+    dono de função só por proposta; o Kenedy aprova no painel). resumo: o que vai ser gravado em linguagem simples.
+    Depois mande EXATAMENTE: o resumo + "Registro assim? Sim/Não" e espere a resposta. Não grava nada ainda."""
+    try:
+        pid = E.propor(operacao, parametros or {}, resumo)
+        return {"ok": True, "proposta_id": pid, "perguntar": f"{resumo}\n\nRegistro assim? Sim/Não"}
+    except Exception as e:
+        return {"ok": False, "erro": str(e), "dizer": "Não consegui montar esse registro; me fala de novo o que mudar."}
+
+
+@escrita_plano
+def plano_confirmar(proposta_id: str) -> dict:
+    """Segundo passo: chame SÓ depois que a pessoa respondeu 'sim' à pergunta 'Registro assim?'. O conector confere
+    sozinho quem respondeu e se foi sim; se negar, diga o motivo em uma frase e não insista. Se a pessoa disse não,
+    não chame: pergunte o que ajustar."""
+    try:
+        r = E.confirmar(proposta_id)
+        return {"ok": True, **r, "dizer": "Registrado no painel."}
+    except E.Negado as e:
+        return {"ok": False, "erro": str(e), "dizer": f"Não gravei: {e}."}
+    except P.Desligado as e:
+        return {"ok": False, "erro": str(e), "dizer": "A gravação no painel ainda não está liberada. Anotei pra registrar com o Alf."}
+    except Exception as e:
+        return {"ok": False, "erro": str(e), "dizer": "Não confirmei a gravação no painel. Não vou tentar de novo sozinho."}
 
 
 if __name__ == "__main__":

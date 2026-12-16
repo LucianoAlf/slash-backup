@@ -215,3 +215,26 @@ def normalizar(operacao, parametros):
             v = int(v.strip())
         out[k] = v
     return out
+
+
+def chamar_escrita(operacao, parametros, confirmacao, segredo_arq, post_fn=None, agora=None):
+    """Escrita do plano. Corpo {operacao, parametros, confirmacao}, assinado com o segredo de ESCRITA (separado do de
+    leitura). A lista de operações e a trava de confirmação ficam em plano_escrita.py; aqui só transporte."""
+    if not URL.startswith("https://"):
+        raise Desligado("SLASH_CONSULTA_URL não configurada")
+    with open(segredo_arq, encoding="utf-8") as f:
+        seg = f.read().strip()
+    if len(seg) < 32:
+        raise Desligado("segredo de escrita ausente ou curto")
+    corpo = json.dumps({"operacao": operacao, "parametros": parametros, "confirmacao": confirmacao}, default=_json,
+                       separators=(",", ":"), ensure_ascii=False).encode()
+    ts = str(int(agora if agora is not None else time.time()))
+    headers = {"Content-Type": "application/json", H_TS: ts, H_ASS: assinar(seg.encode(), ts, corpo)}
+    status, bruto = (post_fn or _post)(URL, corpo, headers)
+    if status != 200:
+        raise RuntimeError(f"slash-consulta respondeu {status}: {bruto[:200].decode(errors='replace')}")
+    r = json.loads(bruto)
+    linhas = r.get("linhas") if isinstance(r, dict) else r
+    if not isinstance(linhas, list):
+        raise RuntimeError("resposta sem lista de linhas")
+    return linhas

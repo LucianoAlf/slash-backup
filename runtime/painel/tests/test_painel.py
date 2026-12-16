@@ -147,3 +147,59 @@ class TestVigia(unittest.TestCase):
             self.assertNotIn("98757", txt)
             self.assertNotIn("230", txt)
             self.assertIn("1x", R.relatorio("semanal"))
+
+
+class TestPlanoEscrita(unittest.TestCase):
+    def _state(self, linhas):
+        import sqlite3
+        f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
+        c = sqlite3.connect(f.name)
+        c.execute("create table sessions(id text, source text, user_id text, chat_type text)")
+        c.execute("create table messages(id integer primary key, session_id text, role text, content text, timestamp real)")
+        for i, (src, uid, ct, txt, ts) in enumerate(linhas):
+            c.execute("insert into sessions values(?,?,?,?)", (f"s{i}", src, uid, ct))
+            c.execute("insert into messages(session_id,role,content,timestamp) values(?,?,?,?)", (f"s{i}", "user", txt, ts))
+        c.commit(); c.close()
+        return f.name
+
+    def setUp(self):
+        import plano_escrita as E
+        self.E = E
+        d = tempfile.mkdtemp()
+        seg = os.path.join(d, "seg"); open(seg, "w").write("b" * 64)
+        self.p = [mock.patch.object(E, "PROPOSTAS", os.path.join(d, "p.json")), mock.patch.object(E, "SEGREDO_ARQ", seg),
+                  mock.patch.object(P, "URL", "https://x.supabase.co/functions/v1/slash-consulta"),
+                  mock.patch.dict(os.environ, {"SLASH_PLANO_ESCRITA": "1"})]
+        for x in self.p:
+            x.start()
+
+    def tearDown(self):
+        for x in self.p:
+            x.stop()
+
+    def test_sim_do_alf_grava_uma_vez(self):
+        pid = self.E.propor("tarefa_delegar", {"tarefa_id": 3, "pessoa": "Lilly"}, "Delegar pra Lilly", agora=1000)
+        st = self._state([("telegram", "1668476586", "dm", "Sim", 1010)])
+        post = Post(resposta={"ok": True, "linhas": [{"tarefa_id": 3}]})
+        r = self.E.confirmar(pid, post_fn=post, agora=1020, state=st)
+        corpo = json.loads(post.log[0][1])
+        self.assertEqual(corpo["parametros"]["pedido_id"], pid)
+        self.assertEqual(corpo["confirmacao"]["remetente"], "telegram:1668476586")
+        self.assertEqual(r["linhas"], [{"tarefa_id": 3}])
+        with self.assertRaises(self.E.Negado):
+            self.E.confirmar(pid, post_fn=post, agora=1030, state=st)
+
+    def test_kenedy_ou_grupo_ou_nao_negam(self):
+        for linha in [("telegram", "9259133959", "dm", "sim", 1010), ("whatsapp", "5521981278047", "group", "sim", 1010),
+                      ("telegram", "1668476586", "dm", "não, muda o prazo", 1010)]:
+            pid = self.E.propor("tarefa_criar", {"titulo": "x"}, "x", agora=1000)
+            post = Post()
+            with self.assertRaises(self.E.Negado):
+                self.E.confirmar(pid, post_fn=post, agora=1020, state=self._state([linha]))
+            self.assertEqual(post.log, [])
+
+    def test_operacao_e_campo_controlado(self):
+        with self.assertRaises(ValueError):
+            self.E.propor("apagar_tudo", {}, "x")
+        with self.assertRaises(ValueError):
+            self.E.propor("tarefa_criar", {"remetente": "telegram:1"}, "x")
