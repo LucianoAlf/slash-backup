@@ -29,7 +29,7 @@ Somente os canais privados atestados do Alf estão previstos para esta primeira 
 
 Usar o hash de `plano_escrita.py` do commit `22287cc`. O conteúdo é o SHA-256 hexadecimal de `json.dumps([operacao, parametros_sem_pedido_id], sort_keys=True, ensure_ascii=False).encode()`, incluindo os espaços padrão. O corpo HTTP pode ser compacto. O conector gera o UUID v4 de cada proposta e inclui `pedido_id` em todas as escritas. Não fornecer autor, origem, resultado ou valor medido.
 
-## Parâmetros das quatro operações
+## Parâmetros das seis operações
 
 Os exemplos abaixo omitem o UUID que o conector acrescenta. IDs e versões são inteiros positivos. Datas civis AAAA-MM-DD. Omitir os campos sem resposta.
 
@@ -38,6 +38,8 @@ Os exemplos abaixo omitem o UUID que o conector acrescenta. IDs e versões são 
 | `tarefa_criar` | `{"departamento_id":"pedagogico","o_que":"Conferir contratos","dono_funcao":"Secretaria","prazo":"2027-01-08"}`. Opcionais `plano_id`, `checkpoint_id`, `dono_pessoa`, `por_que`, `onde`, `como`, `custo` em reais, `custo_texto`, `urgente` e `importante` booleanos. Sem plano é válido. |
 | `tarefa_delegar` | `{"tarefa_id":42,"versao_esperada":1,"dono_funcao":"Secretaria","dono_pessoa":"Lilly","motivo":"Redistribuição da equipe"}`. Pessoa opcional, omitir para atribuir só à função. Pode incluir `novo_prazo`. |
 | `tarefa_reprogramar` | `{"tarefa_id":42,"versao_esperada":2,"novo_prazo":"2027-01-11","motivo":"Aguardar a conferência"}`. |
+| `tarefa_concluir` | `{"tarefa_id":42,"versao_esperada":3}`. Motivo opcional. Uma tarefa encerrada não admite novas alterações. |
+| `tarefa_cancelar` | `{"tarefa_id":42,"versao_esperada":3,"motivo":"Atividade substituída"}`. Motivo obrigatório. |
 | `checkpoint_fechar` | `{"checkpoint_id":27,"versao_esperada":1}` se bateu. Se não bateu, incluir `"hipotese":"Horário inadequado","nova_acao":{"o_que":"Testar outro horário","dono_funcao":"Coordenação","prazo":"2027-01-14"}`. A ação herda o departamento, plano e checkpoint do banco. `decisao` é texto opcional. |
 
 Departamentos válidos são `direcao`, `marketing`, `vendas`, `sucesso`, `pedagogico` e `financeiro`. A parada deve estar pendente, com data já alcançada, alvo e indicador disponível de plano em execução. O banco lê o último mês fechado na data da parada pela mesma regra do painel. Sem medida ou sem uma correção válida nada se fecha. Solicitar apenas a decisão real do usuário. Não criar metas ou histórico fictício em produção.
