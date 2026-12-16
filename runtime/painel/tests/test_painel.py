@@ -85,6 +85,12 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(r["alunos"][0]["professores"], ["P1", "P2"])
         self.assertEqual(r["alunos_por_sinal"], {"faltas_seguidas": 1, "inadimplente": 1, "inicio_jornada": 1})
 
+    def test_meta_provisoria_some(self):
+        l = P.sem_meta_provisoria({"alunos_ativos": 394, "meta_alunos": 650, "meta_prazo": "2027-08-31",
+                                   "falta_para_meta": 256, "meta_provisoria": True})
+        self.assertEqual(l, {"alunos_ativos": 394, "meta_nota": P.META_NOTA})
+        self.assertEqual(P.sem_meta_provisoria({"meta_alunos": 540, "meta_provisoria": False})["meta_alunos"], 540)
+
     def test_erro_http_vira_erro(self):
         with self.assertRaises(RuntimeError):
             P.chamar("resumo_mes", post_fn=Post(status=401, resposta={"erro": "assinatura"}), mes=date(2026, 12, 1))

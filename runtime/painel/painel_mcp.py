@@ -34,13 +34,16 @@ def painel_resumo_mes(mes: str = "") -> dict:
     Traga sempre alunos, matrículas, 2º curso, bolsistas (mesmo 0), pagantes e ticket médio (sem bolsistas).
     Mês em andamento (mes_fechado falso): é parcial; diga 'saídas até agora (X% das matrículas)', nunca 'churn'.
     Fale SEMPRE alunos e matrículas juntos ('394 alunos e 415 matrículas'), nunca um número só.
-    Mês em andamento: diga 'até hoje'. Meta: valor, prazo e 'provisória' só do que a função devolveu, nunca de memória.
+    Mês em andamento: diga 'até hoje'. Meta: só se vier meta_alunos; se vier meta_nota, repita a nota. Nunca cite 650.
     Matrícula nova = matriculas_novas (régua do painel). Se matriculas_registradas for maior, fale as duas:
     'X matrículas novas, mais Y de quem já era aluno (Z no total)'.
     Pagante = quem pagou mensalidade no mês; aluno = quem está na escola no fim do mês. Se pagantes > alunos, diga
     quantos pagantes saíram no mês ('390 alunos no fim de novembro; 404 pagaram mensalidade, 23 deles saíram em novembro')."""
     m = mes + "-01" if len(mes) == 7 else mes
-    return _rodar("resumo_mes", mes=P.primeiro_do_mes(m))
+    r = _rodar("resumo_mes", mes=P.primeiro_do_mes(m))
+    if r.get("ok"):
+        r["linhas"] = [P.sem_meta_provisoria(l) for l in r["linhas"]]
+    return r
 
 
 @app.tool()

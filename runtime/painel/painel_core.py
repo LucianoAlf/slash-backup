@@ -136,3 +136,15 @@ def agrupar_risco(linhas):
             por_sinal[s] = por_sinal.get(s, 0) + 1
     return {"total_alunos": len(lista), "total_sinais": sum(len(a["sinais"]) for a in lista),
             "alunos_por_sinal": por_sinal, "alunos": lista}
+
+
+META_NOTA = "A meta de 2027 é definida no encontro de 17/12; os cenários na mesa são 480, 540 e 600 matrículas."
+
+
+def sem_meta_provisoria(linha):
+    """Meta provisória (650) foi descartada pela mentoria em 16/12. Some do retorno até o cenário oficial existir."""
+    if not isinstance(linha, dict) or not linha.get("meta_provisoria"):
+        return linha
+    l = {k: v for k, v in linha.items() if k not in ("meta_alunos", "meta_prazo", "falta_para_meta", "meta_provisoria")}
+    l["meta_nota"] = META_NOTA
+    return l
