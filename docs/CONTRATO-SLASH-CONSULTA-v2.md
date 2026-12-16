@@ -25,17 +25,21 @@ Datas seguem AAAA-MM-DD no calendário de São Paulo. `mes` é o primeiro dia do
 ```
 
 ```json
-{"operacao":"inadimplencia","parametros":{"hoje":"2026-12-16"}}
+{"operacao":"inadimplencia","parametros":{"hoje":"2026-12-16","situacao":"ativo"}}
 ```
 
 | Operação | Parâmetros | Como interpretar |
 |---|---|---|
 | `presenca` | `data, unidade?` | Uma linha por aluno e ocorrência com `ausente` ou `sem_marcacao`, por ocorrência com `sem_chamada` ou `aguardando_sync`, e por matrícula com o sinal `faltas_seguidas`. |
-| `inadimplencia` | `hoje?, unidade?` | Uma linha por fatura aberta com vencimento anterior ao dia. Identifica aluno, vencimento, dias, faixa e valor em aberto como no financeiro. |
+| `inadimplencia` | `hoje?, unidade?, situacao?` | Uma linha por `aluno_id`. Separar `ativo` de `ex_aluno`. |
 
 **Presença.** Usar `atualizado_em` para informar o corte do espelho. A referência da chamada é professor e início, somente aulas regulares encerradas e não canceladas. `ausente` só conta como falta se alguém esteve presente. `sem_marcacao` indica uma chamada com o aluno sem registro individual. `sem_chamada` é ausência de evidência de chamada no espelho. `aguardando_sync` indica marcações nulas em aula ainda não coberta pelo último sync bem-sucedido. Não atribuir falta ao aluno nem pendência ao professor nesse caso. Não somar `faltas_seguidas` às faltas do dia. São sequências abertas de duas ou mais ausências, vindas do mesmo sinal de risco do painel nos últimos 45 dias. Usar `data_sinal`, `matricula_id` e `evidencia`. A unidade desse sinal vem do contrato.
 
-**Inadimplência.** Os limites fechados são `1-15`, `16-30`, `31-60` e `61+`. O dia 60 pertence à terceira faixa. A referência muda os dias de atraso sobre a carteira aberta atual, sem reconstituir uma carteira histórica. Não confundir faturas com pessoas. A unidade fica desconhecida quando a fatura aponta para outro contrato. Não classificar automaticamente o aluno como evasão.
+**Inadimplência.** Para responder sobre os alunos da escola, enviar `situacao: "ativo"` e contar as linhas por pessoa. Para consultar ex-alunos, enviar `situacao: "ex_aluno"`. Omitir o filtro traz ambos em linhas distintas. Apresentar os grupos separadamente. Trancados sem matrícula acadêmica ativa ficam fora dos dois grupos. Não tratar todo ex-aluno como evadido. Usar somente em consulta solicitada. Nunca incluir automaticamente em pauta, lembrete ou cobrança ao Kenedy.
+
+- Cada linha contém `aluno_id`, `aluno`, `situacao`, `qtd_faturas`, `vencimento`, `dias_atraso`, `faixa`, `valor_aberto`, `por_faixa`, `cobertura_desde` e `atualizado_em`. A quantidade e o valor são totais das mensalidades elegíveis daquela pessoa no recorte. A data e a faixa correspondem ao vencimento mais antigo. Em `por_faixa` cada chave presente contém `qtd_faturas` e `valor_aberto`. As faixas são `1-15`, `16-30`, `31-60` e `61+`. Para contar pessoas por faixa usar apenas `faixa`.
+- A situação segue o cadastro atual do painel. Para ativos, a matrícula deve estar ativa, com sinal de inadimplência no Emusys e com o mesmo contrato da fatura. Uma pendência de outro contrato ou de uma matrícula encerrada não passa para a atual. Para ex-alunos entram mensalidades de vínculos inativos. O filtro de unidade exige contrato correspondente.
+- Só entram mensalidades acadêmicas sem bolsa, em aberto, com saldo positivo, vínculo confirmado e vencimento desde `faturas_cobertura_desde` inclusive até a véspera de `hoje`. Faturas excluídas, pagas, vencendo hoje ou futuras ficam fora. O corte usa o espelho atual. Data futura recebe 400. Ausência de cobertura ou referência anterior à cobertura retorna 500 indisponível. Não responder zero nesses casos. Conferir o horário da sincronização antes de orientar a secretaria.
 
 ### Escola e atendimento
 
