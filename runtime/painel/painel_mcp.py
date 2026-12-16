@@ -13,7 +13,7 @@ def _rodar(operacao, **params):
         linhas = P.chamar(operacao, **params)
         return {"ok": True, "total": len(linhas), "linhas": linhas}
     except P.Desligado as e:
-        return {"ok": False, "erro": str(e), "dizer": "Ainda não tenho acesso aos números do painel."}
+        return {"ok": False, "erro": str(e), "dizer": "A consulta ao painel está em manutenção. Não tenho os números agora e não vou chutar."}
     except Exception as e:
         return {"ok": False, "erro": str(e), "dizer": "Não consegui ler o painel agora."}
 
