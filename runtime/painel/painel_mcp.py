@@ -143,7 +143,8 @@ def painel_consultar(operacao: str, parametros: dict | None = None) -> dict:
     financeiro_folha_mensal(inicio,fim) · financeiro_folha_professores(mes) · contas_do_dia(hoje?) volta
     disponivel:false: diga que a fonte não mostra contas a pagar, nunca 'não há contas'.
     MINHA ESCOLA (ano? padrão 2027): minha_escola_cenarios · projetos · planos_acao · resultados_chave ·
-    projeto_marcos(projeto_id?) · plano_checkpoints(plano_id?) · departamentos · rituais.
+    projeto_marcos(projeto_id?) · plano_checkpoints(plano_id?) · departamentos · rituais ·
+    plano_tarefas(tarefa_id?,plano_id?) tarefas com versao · tarefa_historico(tarefa_id).
     Use os números como vieram: não recalcule, não projete, lista vazia = 'sem registro', nunca invente zero.
     Para marcos, resumo do mês, risco, saídas sem motivo e aniversariantes prefira as ferramentas próprias."""
     try:

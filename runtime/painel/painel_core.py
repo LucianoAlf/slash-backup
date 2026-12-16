@@ -66,6 +66,8 @@ OPERACOES = {
     "resultados_chave": ("ano",),
     "projeto_marcos": ("ano", "projeto_id"),
     "plano_checkpoints": ("ano", "plano_id"),
+    "plano_tarefas": ("tarefa_id", "plano_id"),
+    "tarefa_historico": ("tarefa_id",),
     "departamentos": (),
     "rituais": (),
 }
