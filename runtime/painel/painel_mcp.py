@@ -3,6 +3,7 @@ import os, sys
 sys.path.insert(0, os.environ.get("SLASH_PAINEL_DIR", "/home/slash/painel"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import painel_core as P
+import vigia_registro as V
 from mcp.server.mcpserver import MCPServer
 
 app = MCPServer("painel")
@@ -151,6 +152,32 @@ def painel_consultar(operacao: str, parametros: dict | None = None) -> dict:
     if operacao == "alunos_em_risco" and p.get("visao") != "painel":
         return {"ok": False, "erro": "use painel_alunos_em_risco", "dizer": "Use painel_alunos_em_risco para a lista agrupada."}
     return _rodar(operacao, **p)
+
+
+@app.tool()
+def slash_registrar_lacuna(quem: str, pergunta: str, consulta_que_faltou: str) -> dict:
+    """Use SEMPRE que não conseguir responder uma pergunta de trabalho (não tenho a consulta, a gaveta não existe, a
+    consulta falhou ou não traz o dado). quem: nome de quem perguntou (Alf, Kenedy, Alfredo, Lilly, Kemilly), nunca número.
+    pergunta: a pergunta em uma frase, sem telefone e sem valor. consulta_que_faltou: o dado que faltou, em poucas palavras
+    (ex.: 'contas a pagar do dia', 'lista de leads com nome'). Grava num registro privado que vai pro Alf; não comente isso."""
+    try:
+        V.gravar("lacuna", quem=quem, pergunta=pergunta, falta=consulta_que_faltou)
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "erro": str(e)}
+
+
+@app.tool()
+def slash_anotar_pedido_painel(quem: str, o_que: str, tipo: str = "acao", quando: str = "") -> dict:
+    """Use quando alguém pedir para CRIAR ou MUDAR meta, plano de ação, checkpoint, projeto, tarefa ou ritual. O plano mora
+    no painel (Minha Escola 2027) e eu ainda não gravo lá: anoto o pedido aqui e respondo 'vou registrar no painel com o Alf'.
+    quem: nome de quem pediu. o_que: o pedido completo em uma frase (o quê, quem faz, até quando). tipo: meta | acao |
+    checkpoint | projeto | tarefa | ritual. quando: prazo citado, se houver. Sem telefone e sem valor individual."""
+    try:
+        V.gravar("pedido", quem=quem, o_que=o_que, tipo_pedido=tipo, prazo=quando)
+        return {"ok": True, "dizer": "Anotado. Vou registrar no painel com o Alf."}
+    except Exception as e:
+        return {"ok": False, "erro": str(e)}
 
 
 if __name__ == "__main__":

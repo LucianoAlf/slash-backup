@@ -132,3 +132,18 @@ class TestPainel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVigia(unittest.TestCase):
+    def test_limpa_e_relata(self):
+        import vigia_registro as V, vigia_relatorio as R
+        d = tempfile.mkdtemp()
+        with mock.patch.object(V, "DIR", d), mock.patch.object(R, "STATE", "/nao/existe"):
+            V.gravar("lacuna", quem="Kenedy", pergunta="tel 31 98757-0960 deve R$ 230,00?", falta="contas a pagar")
+            V.gravar("pedido", quem="Kenedy", o_que="criar ação: ligar pros 3 em risco até sexta", tipo_pedido="acao", prazo="sexta")
+            txt = R.relatorio("diario")
+            self.assertIn("contas a pagar", txt)
+            self.assertIn("Lançar no painel (1)", txt)
+            self.assertNotIn("98757", txt)
+            self.assertNotIn("230", txt)
+            self.assertIn("1x", R.relatorio("semanal"))

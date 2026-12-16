@@ -1,5 +1,7 @@
 # Motor de roadmap do Slash
 
+> **16/12/2026 (Alf + mentoria):** o plano mora no banco do painel (Minha Escola 2027). As 15 ferramentas que gravam no `roadmap.db` estão desligadas (só voltam com `SLASH_ROADMAP_ESCRITA=1`). Ficam 7 de leitura. Pedido de criar/mudar vai por `slash_anotar_pedido_painel` (conector `painel`) e chega ao Alf no relatório do vigia. Depois do encontro, o `roadmap_core` passa a gravar pela `slash-consulta` (operações de escrita novas); a tabela local `avisos` continua só como controle de envio.
+
 Acompanhamento de metas do Kenedy Neves Estúdio pelo método da Casa (alicerce com fonte e período, andares, escada de volta aos dados): meta → checkpoints → tarefas com dono e prazo → revisitas → medição → decisão. Método em `docs/CASA-HTML-TEXTO.md` e `docs/CASA-ROADMAP-CANTO.md` (os números do canto lá são exemplo didático, não meta definida).
 
 **Estado: construído e testado só no repo. Nada instalado na VPS do Kenedy.**

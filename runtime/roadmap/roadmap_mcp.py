@@ -1,4 +1,4 @@
-"""Conector MCP do roadmap do Slash. Só mexe no banco local de roadmap (SQLite). Ferramentas pequenas e determinísticas."""
+"""Conector MCP do roadmap do Slash. Só mexe no banco local de roadmap (SQLite). Escrita desligada por padrão (plano mora no painel)."""
 import os, sys
 sys.path.insert(0, os.environ.get("SLASH_ROADMAP_DIR", "/home/slash/roadmap"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -6,6 +6,11 @@ import roadmap_core as R
 from mcp.server.mcpserver import MCPServer
 
 app = MCPServer("roadmap")
+
+# Alf 16/12: o plano mora no painel (Minha Escola 2027). Até a escrita controlada no painel existir, as ferramentas que
+# gravam no roadmap.db ficam desligadas: sem SLASH_ROADMAP_ESCRITA=1 elas nem aparecem para o modelo.
+ESCRITA = os.environ.get("SLASH_ROADMAP_ESCRITA") == "1"
+escrita = app.tool() if ESCRITA else (lambda f: f)
 
 
 def _ok(**kw):
@@ -54,7 +59,7 @@ def roadmap_agora() -> dict:
 
 # ---------- meta ----------
 
-@app.tool()
+@escrita
 def roadmap_criar(titulo: str, o_que: str = "", indicador: str = "", fonte: str = "", ponto_partida: str = "", meta: str = "",
                   prazo: str = "", por_que_importa: str = "", gravidade: int = 0, urgencia: int = 0, tendencia: int = 0,
                   unidade: str = "%", onde: str = "", como: str = "", dono_funcao: str = "", dono_pessoa: str = "",
@@ -85,7 +90,7 @@ def roadmap_listar(status: str = "") -> dict:
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_atualizar(id: int, titulo: str = "", o_que: str = "", indicador: str = "", fonte: str = "", ponto_partida: str = "",
                       meta: str = "", prazo: str = "", por_que_importa: str = "", gravidade: int = 0, urgencia: int = 0,
                       tendencia: int = 0, unidade: str = "", status: str = "", onde: str = "", como: str = "",
@@ -128,7 +133,7 @@ def roadmap_painel(id: int = 0) -> dict:
 
 # ---------- checkpoints ----------
 
-@app.tool()
+@escrita
 def roadmap_checkpoint_criar(roadmap_id: int, data: str, valor_alvo: str, por_que_existe: str, titulo: str = "") -> dict:
     """Marca uma parada do caminho: data ('AAAA-MM-DD'), valor_alvo (número) e por_que_existe (o que esta parada confere)."""
     try:
@@ -138,7 +143,7 @@ def roadmap_checkpoint_criar(roadmap_id: int, data: str, valor_alvo: str, por_qu
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_checkpoint_editar(id: int, data: str = "", valor_alvo: str = "", por_que_existe: str = "", titulo: str = "") -> dict:
     """Altera um checkpoint ainda aberto (só os campos informados mudam)."""
     try:
@@ -147,7 +152,7 @@ def roadmap_checkpoint_editar(id: int, data: str = "", valor_alvo: str = "", por
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_checkpoint_fechar(id: int, valor_medido: str, hipotese: str = "", acao_titulo: str = "", acao_funcao: str = "",
                               acao_prazo: str = "", acao_pessoa: str = "", decisao: str = "", data_medicao: str = "",
                               acao_onde: str = "", acao_como: str = "", acao_custo_valor: str = "", acao_custo_texto: str = "") -> dict:
@@ -165,7 +170,7 @@ def roadmap_checkpoint_fechar(id: int, valor_medido: str, hipotese: str = "", ac
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_medir(roadmap_id: int, valor: str, data: str = "", decisao: str = "") -> dict:
     """Registra uma medição do indicador (a volta aos dados) com a decisão tomada. data vazia = hoje. Não fecha checkpoint:
     pra isso use roadmap_checkpoint_fechar."""
@@ -178,7 +183,7 @@ def roadmap_medir(roadmap_id: int, valor: str, data: str = "", decisao: str = ""
 
 # ---------- tarefas ----------
 
-@app.tool()
+@escrita
 def roadmap_tarefa_criar(titulo: str, prazo: str, dono_funcao: str, urgente: bool = False, importante: bool = True,
                          roadmap_id: int = 0, checkpoint_id: int = 0, dono_pessoa: str = "", por_que: str = "", onde: str = "",
                          como: str = "", quanto_custa_valor: str = "", quanto_custa_texto: str = "", o_que: str = "") -> dict:
@@ -196,7 +201,7 @@ def roadmap_tarefa_criar(titulo: str, prazo: str, dono_funcao: str, urgente: boo
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_tarefa_editar(id: int, titulo: str = "", por_que: str = "", onde: str = "", como: str = "", quanto_custa_valor: str = "",
                           quanto_custa_texto: str = "", o_que: str = "") -> dict:
     """Completa ou corrige os detalhes de uma ação aberta (só os campos informados mudam). Prazo e dono mudam por reprogramar/delegar."""
@@ -217,7 +222,7 @@ def roadmap_tarefa_listar(roadmap_id: int = 0, status: str = "aberta", dono_func
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_tarefa_concluir(id: int) -> dict:
     """Marca a tarefa como feita."""
     try:
@@ -226,7 +231,7 @@ def roadmap_tarefa_concluir(id: int) -> dict:
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_tarefa_reprogramar(id: int, novo_prazo: str, motivo: str = "") -> dict:
     """Muda o prazo da tarefa ('AAAA-MM-DD'). O histórico guarda prazo antigo, novo e motivo; os avisos recomeçam pro prazo novo."""
     try:
@@ -236,7 +241,7 @@ def roadmap_tarefa_reprogramar(id: int, novo_prazo: str, motivo: str = "") -> di
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_tarefa_delegar(id: int, funcao: str, pessoa: str = "", novo_prazo: str = "", motivo: str = "") -> dict:
     """Passa a tarefa pra outra função (e pessoa, se souber). Sem pessoa, usa a pessoa cadastrada pra função."""
     try:
@@ -246,7 +251,7 @@ def roadmap_tarefa_delegar(id: int, funcao: str, pessoa: str = "", novo_prazo: s
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_tarefa_cancelar(id: int, motivo: str = "") -> dict:
     """Cancela a tarefa (o registro fica guardado, some dos avisos)."""
     try:
@@ -257,7 +262,7 @@ def roadmap_tarefa_cancelar(id: int, motivo: str = "") -> dict:
 
 # ---------- rituais ----------
 
-@app.tool()
+@escrita
 def roadmap_ritual_criar(nome: str, recorrencia: str, hora: str = "09:00", dia_semana: str = "", dia_mes: int = 0, nesima: int = 0,
                          meses: str = "", duracao_min: int = 30, dono_funcao: str = "direção", pauta: str = "",
                          antecedencia_min: int = 60, roadmap_id: int = 0) -> dict:
@@ -283,7 +288,7 @@ def roadmap_ritual_listar(roadmap_id: int = 0, incluir_inativos: bool = False) -
         return _erro(e)
 
 
-@app.tool()
+@escrita
 def roadmap_ritual_editar(id: int, nome: str = "", hora: str = "", dia_semana: str = "", dia_mes: int = 0, nesima: int = 0,
                           meses: str = "", duracao_min: int = 0, dono_funcao: str = "", pauta: str = "",
                           antecedencia_min: int = 0, ativo: str = "") -> dict:
@@ -309,7 +314,7 @@ def roadmap_funcoes() -> dict:
     return _ok(funcoes=R.listar_funcoes())
 
 
-@app.tool()
+@escrita
 def roadmap_funcao_definir(funcao: str, pessoa: str) -> dict:
     """Define quem ocupa a função (pessoa vazia limpa). O dono é a função; se a pessoa mudar, o resto continua."""
     try:
