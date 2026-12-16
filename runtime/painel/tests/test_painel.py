@@ -72,6 +72,19 @@ class TestPainel(unittest.TestCase):
         r = P.chamar("aniversariantes", post_fn=post, hoje=date(2026, 12, 16))
         self.assertEqual(r, [{"aluno": "X", "telefone": "21 9"}])
 
+    def test_agrupar_risco(self):
+        linhas = [
+            {"aluno_id": 1, "aluno": "A", "posicao": 2, "sinal": "inadimplente", "professor": "P1", "curso": "Canto"},
+            {"aluno_id": 1, "aluno": "A", "posicao": 1, "sinal": "faltas_seguidas", "professor": "P1", "curso": "Canto"},
+            {"aluno_id": 1, "aluno": "A", "posicao": 3, "sinal": "inadimplente", "professor": "P2", "curso": "Guitarra"},
+            {"aluno_id": 2, "aluno": "B", "posicao": 5, "sinal": "inicio_jornada", "professor": "P3", "curso": "Bateria"},
+        ]
+        r = P.agrupar_risco(linhas)
+        self.assertEqual((r["total_alunos"], r["total_sinais"]), (2, 3))
+        self.assertEqual(r["alunos"][0]["sinal_principal"], "faltas_seguidas")
+        self.assertEqual(r["alunos"][0]["professores"], ["P1", "P2"])
+        self.assertEqual(r["alunos_por_sinal"], {"faltas_seguidas": 1, "inadimplente": 1, "inicio_jornada": 1})
+
     def test_erro_http_vira_erro(self):
         with self.assertRaises(RuntimeError):
             P.chamar("resumo_mes", post_fn=Post(status=401, resposta={"erro": "assinatura"}), mes=date(2026, 12, 1))

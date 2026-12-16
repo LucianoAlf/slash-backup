@@ -107,3 +107,32 @@ def data_ou_hoje(s):
 def primeiro_do_mes(s):
     d = data_ou_hoje(s)
     return d.replace(day=1)
+
+
+def agrupar_risco(linhas):
+    """A RPC devolve uma linha por sinal (e por curso). Agrupa por aluno_id, sem repetir (aluno_id, sinal)."""
+    alunos, ordem = {}, []
+    for l in linhas:
+        k = l.get("aluno_id")
+        if k not in alunos:
+            alunos[k] = {"aluno_id": k, "aluno": l.get("aluno"), "posicao": l.get("posicao"),
+                         "sinal_principal": l.get("sinal"), "professores": [], "cursos": [], "sinais": [], "evidencias": []}
+            ordem.append(k)
+        a = alunos[k]
+        if l.get("posicao") is not None and (a["posicao"] is None or l["posicao"] < a["posicao"]):
+            a["posicao"], a["sinal_principal"] = l["posicao"], l.get("sinal")
+        for campo, valor in (("professores", l.get("professor")), ("cursos", l.get("curso")), ("sinais", l.get("sinal"))):
+            if valor and valor not in a[campo]:
+                a[campo].append(valor)
+        if l.get("evidencia"):
+            a["evidencias"].append({"curso": l.get("curso"), "sinal": l.get("sinal"), "evidencia": l["evidencia"]})
+    lista = sorted((alunos[k] for k in ordem), key=lambda a: (a["posicao"] is None, a["posicao"] or 0))
+    # Evidência só nos 10 mais urgentes: a lista inteira com evidência passa de 45 KB e o modelo se perde.
+    for a in lista[10:]:
+        a.pop("evidencias", None)
+    por_sinal = {}
+    for a in lista:
+        for s in a["sinais"]:
+            por_sinal[s] = por_sinal.get(s, 0) + 1
+    return {"total_alunos": len(lista), "total_sinais": sum(len(a["sinais"]) for a in lista),
+            "alunos_por_sinal": por_sinal, "alunos": lista}

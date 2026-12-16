@@ -31,6 +31,8 @@ def painel_marcos(dias: int = 30, professor_id: int = 0, hoje: str = "") -> dict
 def painel_resumo_mes(mes: str = "") -> dict:
     """Resumo do mês igual à tela /painel: alunos, matrículas, 2º curso, bolsistas, atividade extra, pagantes, ticket médio,
     entradas, saídas, churn e distância da meta. mes: 'AAAA-MM' ou 'AAAA-MM-DD' (vazio = mês atual).
+    Traga sempre alunos, matrículas, 2º curso, bolsistas (mesmo 0), pagantes e ticket médio (sem bolsistas).
+    Mês em andamento (mes_fechado falso): é parcial; diga 'saídas até agora (X% das matrículas)', nunca 'churn'.
     Fale SEMPRE alunos e matrículas juntos ('394 alunos e 415 matrículas'), nunca um número só.
     Mês em andamento: diga 'até hoje'. Meta: valor, prazo e 'provisória' só do que a função devolveu, nunca de memória.
     Matrícula nova = matriculas_novas (régua do painel). Se matriculas_registradas for maior, fale as duas:
@@ -44,9 +46,13 @@ def painel_resumo_mes(mes: str = "") -> dict:
 @app.tool()
 def painel_alunos_em_risco(hoje: str = "") -> dict:
     """Alunos ativos com sinal de risco (faltas seguidas, inadimplência, início de jornada, professor com evasão alta…),
-    do mais urgente pro menos. Sem contato do aluno. Traga o total e só os 5 primeiros com o sinal e o professor,
-    e pergunte se quer a lista completa. hoje: 'AAAA-MM-DD' só para teste."""
-    return _rodar("alunos_em_risco", hoje=P.data_ou_hoje(hoje))
+    já agrupados por aluno e do mais urgente pro menos. Responda: 'X alunos em risco hoje (Y sinais)' com
+    total_alunos e total_sinais; depois os 3 primeiros de `alunos` com nome, professor e sinal_principal; ofereça a
+    lista completa. Nunca fale em 'registros' ou 'linhas'. hoje: 'AAAA-MM-DD' só para teste."""
+    r = _rodar("alunos_em_risco", hoje=P.data_ou_hoje(hoje))
+    if not r.get("ok"):
+        return r
+    return {"ok": True, **P.agrupar_risco(r["linhas"])}
 
 
 @app.tool()
