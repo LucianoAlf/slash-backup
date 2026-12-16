@@ -1,4 +1,4 @@
-"""Leitura do painel do Kenedy pelo Slash. Só chama a Edge Function `slash-consulta`, com as 5 operações abaixo.
+"""Leitura do painel do Kenedy pelo Slash. Só chama a Edge Function `slash-consulta`, com as operações da lista abaixo.
 
 Sem acesso ao Postgres (o papel slash_leitor foi suspenso em 16/12/2026). Cada pedido vai por HTTPS, com
 corpo {operacao, parametros} e assinatura HMAC-SHA256 de (timestamp + corpo) com o segredo compartilhado,
@@ -14,16 +14,64 @@ SEGREDO_ARQ = os.environ.get("SLASH_CONSULTA_SECRET_ARQ", "/home/slash/.secrets/
 URL = os.environ.get("SLASH_CONSULTA_URL", "")      # https://<projeto>.supabase.co/functions/v1/slash-consulta
 H_TS = os.environ.get("SLASH_CONSULTA_H_TS", "x-slash-timestamp")
 H_ASS = os.environ.get("SLASH_CONSULTA_H_ASS", "x-slash-signature")
-TIMEOUT_S = 20
+TIMEOUT_S = 30
 
-# operação -> parâmetros aceitos (ESPEC-RPCS-SLASH-v1, P0). A Edge Function repete a mesma lista do lado dela.
+# operação -> parâmetros aceitos. v1 (P0) + v2 (contrato CONTRATO-SLASH-CONSULTA-v2, 16/12/2026).
+# A Edge Function repete a mesma lista do lado dela e recusa com 400 o que não bater.
 OPERACOES = {
-    "marcos": ("hoje", "dias", "professor_id"),
+    # v1
+    "marcos": ("hoje", "dias", "professor_id", "unidade"),
     "resumo_mes": ("mes",),
-    "alunos_em_risco": ("hoje",),
-    "saidas_sem_motivo": ("hoje", "dias"),
-    "aniversariantes": ("hoje",),
+    "alunos_em_risco": ("hoje", "visao", "unidade"),
+    "saidas_sem_motivo": ("hoje", "dias", "unidade"),
+    "aniversariantes": ("hoje", "unidade"),
+    # v2: prioridade do encontro
+    "presenca": ("data", "unidade"),
+    "inadimplencia": ("hoje", "unidade", "situacao"),
+    # v2: escola e atendimento
+    "buscar_aluno": ("texto", "unidade"),
+    "aluno_ficha": ("aluno_id", "hoje"),
+    "alunos_lista": ("hoje", "unidade"),
+    "alunos_em_risco_resumo": ("hoje",),
+    "painel_geral": ("mes",),
+    "painel_periodo": ("inicio", "fim"),
+    "movimento_mensal": ("inicio", "fim"),
+    "eventos_matricula": ("inicio", "fim", "unidade"),
+    "turmas_periodo": ("fim", "unidade"),
+    "rentabilidade_turma_individual": ("fim",),
+    "saidas_periodo": ("inicio", "fim", "unidade"),
+    "renovacoes": ("hoje", "dias", "unidade"),
+    "agenda": ("data_inicio", "data_fim", "unidade", "professor_id", "professor"),
+    # v2: comercial, professores, financeiro
+    "funil_comercial": ("inicio", "fim"),
+    "funil_leads": ("inicio", "fim"),
+    "funil_comercial_mensal": ("ano",),
+    "funil_experimentais": ("inicio", "fim", "unidade"),
+    "funil_experimentais_proximas": ("dias", "unidade"),
+    "carteira_professores": ("periodo_tipo", "referencia"),
+    "health_score_professores": ("periodo_tipo", "referencia"),
+    "carteira_alunos_professor": ("professor_id", "hoje", "periodo_tipo", "referencia", "unidade"),
+    "pdi_diagnostico": ("professor_id", "hoje"),
+    "pdi_candidatos": ("hoje",),
+    "financeiro_resumo_ano": ("ano",),
+    "financeiro_receita_mensal": ("inicio", "fim"),
+    "financeiro_custos": ("inicio", "fim"),
+    "financeiro_folha_mensal": ("inicio", "fim"),
+    "financeiro_folha_professores": ("mes",),
+    "contas_do_dia": ("hoje",),
+    # v2: Minha Escola
+    "minha_escola_cenarios": ("ano",),
+    "projetos": ("ano",),
+    "planos_acao": ("ano",),
+    "resultados_chave": ("ano",),
+    "projeto_marcos": ("ano", "projeto_id"),
+    "plano_checkpoints": ("ano", "plano_id"),
+    "departamentos": (),
+    "rituais": (),
 }
+
+# Parâmetros que a Edge Function exige como primeiro dia do mês.
+PARAM_MES = {"mes"}
 
 # Alf 16/12: Slash sem restrição de campo para Kenedy, Alf e Alfredo. O que a RPC devolver chega ao Slash.
 PROIBIDAS = set()
@@ -148,3 +196,22 @@ def sem_meta_provisoria(linha):
     l = {k: v for k, v in linha.items() if k not in ("meta_alunos", "meta_prazo", "falta_para_meta", "meta_provisoria")}
     l["meta_nota"] = META_NOTA
     return l
+
+
+PARAM_INTEIRO = {"dias", "ano", "aluno_id", "professor_id", "projeto_id", "plano_id"}
+
+
+def normalizar(operacao, parametros):
+    """Prepara os parâmetros vindos do modelo: tira vazios, 'AAAA-MM' vira primeiro dia, número em texto vira int."""
+    if not isinstance(parametros, dict):
+        raise ValueError("parametros precisa ser um objeto")
+    out = {}
+    for k, v in parametros.items():
+        if v is None or v == "":
+            continue
+        if k in PARAM_MES and isinstance(v, str):
+            v = primeiro_do_mes(v + "-01" if len(v) == 7 else v).isoformat()
+        elif k in PARAM_INTEIRO and isinstance(v, str) and v.strip().isdigit():
+            v = int(v.strip())
+        out[k] = v
+    return out

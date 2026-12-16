@@ -1,4 +1,4 @@
-"""Conector MCP do painel do Kenedy. Só leitura, só as 5 operações P0 da Edge Function `slash-consulta`."""
+"""Conector MCP do painel do Kenedy. Só leitura, só as operações da lista da Edge Function `slash-consulta` (v1 + v2)."""
 import os, sys
 sys.path.insert(0, os.environ.get("SLASH_PAINEL_DIR", "/home/slash/painel"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +15,10 @@ def _rodar(operacao, **params):
     except P.Desligado as e:
         return {"ok": False, "erro": str(e), "dizer": "A consulta ao painel está em manutenção. Não tenho os números agora e não vou chutar."}
     except Exception as e:
-        return {"ok": False, "erro": str(e), "dizer": "Não consegui ler o painel agora."}
+        msg = str(e)
+        if " 409" in msg or " 429" in msg:
+            return {"ok": False, "erro": msg, "dizer": "Tenta de novo em instantes."}
+        return {"ok": False, "erro": msg, "dizer": "Não consegui ler o painel agora. Não vou chutar número."}
 
 
 @app.tool()
@@ -70,6 +73,84 @@ def painel_aniversariantes(hoje: str = "") -> dict:
     """Alunos ativos que fazem aniversário no dia, com curso, professor e idade. Sem telefone: o parabéns é a secretária
     quem manda. Dia sem aniversariante: diga em uma frase. hoje: 'AAAA-MM-DD' (vazio = hoje)."""
     return _rodar("aniversariantes", hoje=P.data_ou_hoje(hoje))
+
+
+@app.tool()
+def painel_inadimplencia(situacao: str = "ativo", unidade: str = "", hoje: str = "") -> dict:
+    """Mensalidades vencidas e em aberto, uma linha por pessoa. Use SÓ quando alguém perguntar; nunca em pauta,
+    lembrete ou cobrança automática ao Kenedy.
+    situacao: 'ativo' (padrão, alunos da escola), 'ex_aluno' (quem já saiu) ou 'todos'. unidade: 'Chapada',
+    'São Sebastião' ou vazio (escola toda). REGRAS: (1) fatura a vencer ou vencendo hoje NÃO é inadimplência (já vem
+    fora); (2) cada pessoa conta UMA vez, mesmo com várias faturas: fale 'X alunos, Y faturas, R$ Z'; (3) ativo e
+    ex-aluno são grupos SEPARADOS, nunca some nem chame ex-aluno de inadimplente da escola; trancado fica fora;
+    (4) pendência de contrato antigo não passa para o curso atual. Faixa da pessoa = a do vencimento mais antigo
+    (1-15, 16-30, 31-60, 61+). Cite cobertura_desde e atualizado_em. Erro ou indisponível: diga que não tem o
+    número agora, nunca 'zero'. Valor individual e nome com valor só no privado."""
+    p = {"hoje": P.data_ou_hoje(hoje), "unidade": unidade or None}
+    if situacao in ("ativo", "ex_aluno"):
+        p["situacao"] = situacao
+    r = _rodar("inadimplencia", **p)
+    if r.get("ok"):
+        pessoas = {l.get("aluno_id") for l in r["linhas"]}
+        r["total_pessoas"] = len(pessoas)
+        r["total_faturas"] = sum(l.get("qtd_faturas") or 0 for l in r["linhas"])
+        r["valor_total"] = round(sum(float(l.get("valor_aberto") or 0) for l in r["linhas"]), 2)
+    return r
+
+
+@app.tool()
+def painel_presenca(data: str = "", unidade: str = "") -> dict:
+    """Chamada de um dia: linhas 'ausente' e 'sem_marcacao' por aluno, 'sem_chamada' e 'aguardando_sync' por aula,
+    e 'faltas_seguidas' por matrícula (sinal dos últimos 45 dias, NÃO somar às faltas do dia).
+    'ausente' só é falta se alguém esteve presente na aula. 'sem_chamada' = professor não registrou chamada.
+    'aguardando_sync' = Emusys ainda não sincronizou: não é falta do aluno nem pendência do professor.
+    Diga o corte (atualizado_em). data: 'AAAA-MM-DD' (vazio = hoje). unidade: 'Chapada', 'São Sebastião' ou vazio."""
+    return _rodar("presenca", data=P.data_ou_hoje(data), unidade=unidade or None)
+
+
+@app.tool()
+def painel_buscar_aluno(texto: str, unidade: str = "") -> dict:
+    """Acha aluno por parte do nome (sem acento/caixa). Devolve aluno_id, nome, cursos, professores e situação.
+    Se vier mais de um, pergunte qual antes de abrir a ficha."""
+    return _rodar("buscar_aluno", texto=texto, unidade=unidade or None)
+
+
+@app.tool()
+def painel_aluno_ficha(aluno_id: int, hoje: str = "") -> dict:
+    """Ficha completa de um aluno (pegue o aluno_id no painel_buscar_aluno): cursos, professor, contato, responsável,
+    valores, histórico. Contato e valor só no privado."""
+    return _rodar("aluno_ficha", aluno_id=aluno_id, hoje=P.data_ou_hoje(hoje))
+
+
+@app.tool()
+def painel_consultar(operacao: str, parametros: dict | None = None) -> dict:
+    """Qualquer outra gaveta do painel do Kenedy. Datas 'AAAA-MM-DD'; mes 'AAAA-MM'; unidade 'Chapada' ou
+    'São Sebastião' (vazio = escola toda; nunca some os recortes por unidade). Operações e parâmetros (? = opcional):
+    ESCOLA: alunos_lista(hoje?,unidade?) · alunos_em_risco(visao:'painel',hoje?,unidade?) uma linha por pessoa ·
+    alunos_em_risco_resumo(hoje?) · painel_geral(mes) · painel_periodo(inicio,fim) · movimento_mensal(inicio,fim)
+    série de meses · eventos_matricula(inicio,fim,unidade?) · saidas_periodo(inicio,fim,unidade?) saída de curso não é
+    perda do aluno · renovacoes(dias 0-365,hoje?,unidade?) por ultima_aula_prevista, agrupe por professor ·
+    agenda(data_inicio,data_fim ≤31 dias,unidade?,professor_id? ou professor?) intervalo_sem_aula = buraco entre aulas,
+    livre_confirmado null = confirmar antes · turmas_periodo(fim?,unidade?) · rentabilidade_turma_individual(fim?).
+    COMERCIAL: funil_comercial(inicio,fim) · funil_leads(inicio,fim) · funil_comercial_mensal(ano) ·
+    funil_experimentais(inicio,fim,unidade?) · funil_experimentais_proximas(dias? 1-90,unidade?).
+    PROFESSORES: carteira_professores(periodo_tipo 'mes'|'trimestre',referencia?) · health_score_professores(idem) ·
+    carteira_alunos_professor(professor_id,hoje?,periodo_tipo?,referencia?,unidade?) · pdi_diagnostico(professor_id,
+    hoje?) · pdi_candidatos(hoje?).
+    FINANCEIRO: financeiro_resumo_ano(ano) · financeiro_receita_mensal(inicio,fim) · financeiro_custos(inicio,fim) ·
+    financeiro_folha_mensal(inicio,fim) · financeiro_folha_professores(mes) · contas_do_dia(hoje?) volta
+    disponivel:false: diga que a fonte não mostra contas a pagar, nunca 'não há contas'.
+    MINHA ESCOLA (ano? padrão 2027): minha_escola_cenarios · projetos · planos_acao · resultados_chave ·
+    projeto_marcos(projeto_id?) · plano_checkpoints(plano_id?) · departamentos · rituais.
+    Use os números como vieram: não recalcule, não projete, lista vazia = 'sem registro', nunca invente zero.
+    Para marcos, resumo do mês, risco, saídas sem motivo e aniversariantes prefira as ferramentas próprias."""
+    try:
+        p = P.normalizar(operacao, parametros or {})
+    except Exception as e:
+        return {"ok": False, "erro": str(e), "dizer": "Pedido mal formado; refaça com os parâmetros da lista."}
+    if operacao == "alunos_em_risco" and p.get("visao") != "painel":
+        return {"ok": False, "erro": "use painel_alunos_em_risco", "dizer": "Use painel_alunos_em_risco para a lista agrupada."}
+    return _rodar(operacao, **p)
 
 
 if __name__ == "__main__":

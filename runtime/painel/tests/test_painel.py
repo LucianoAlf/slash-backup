@@ -108,5 +108,27 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(P.data_ou_hoje("2026-12-16"), date(2026, 12, 16))
 
 
+    def test_v2_inadimplencia_manda_situacao(self):
+        post = Post()
+        P.chamar("inadimplencia", post_fn=post, hoje=date(2026, 12, 16), situacao="ativo")
+        corpo = json.loads(post.log[0][1])
+        self.assertEqual(corpo, {"operacao": "inadimplencia", "parametros": {"hoje": "2026-12-16", "situacao": "ativo"}})
+
+    def test_v2_parametro_fora_recusado(self):
+        post = Post()
+        with self.assertRaises(ValueError):
+            P.chamar("presenca", post_fn=post, data=date(2026, 12, 16), professor="x")
+        self.assertEqual(post.log, [])
+
+    def test_v2_sem_parametro_manda_objeto_vazio(self):
+        post = Post()
+        P.chamar("rituais", post_fn=post)
+        self.assertEqual(json.loads(post.log[0][1]), {"operacao": "rituais", "parametros": {}})
+
+    def test_normalizar_mes_e_inteiro(self):
+        self.assertEqual(P.normalizar("financeiro_folha_professores", {"mes": "2026-11"}), {"mes": "2026-11-01"})
+        self.assertEqual(P.normalizar("pdi_diagnostico", {"professor_id": "12", "hoje": ""}), {"professor_id": 12})
+
+
 if __name__ == "__main__":
     unittest.main()
