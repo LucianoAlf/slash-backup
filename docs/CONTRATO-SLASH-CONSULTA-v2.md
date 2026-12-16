@@ -1,6 +1,6 @@
-# Contrato da Edge Function `slash-consulta` · v2 em revisão
+# Contrato da Edge Function `slash-consulta` · v2 em produção
 
-A versão 1 continua em produção. Habilitar as novas consultas somente após a confirmação da migration e do deploy pelo Alf. O painel mantém o banco e a função. O Alfredo mantém o conector. Este documento não inclui credenciais nem dados pessoais reais.
+O contrato v2 está publicado desde 16/12/2026. A revisão 3 da Edge Function preserva as cinco operações originais e otimiza a lista de alunos, a busca e o funil mensal. A [migration do painel](https://github.com/LucianoAlf/Painel-de-Gestao-Kenedy-Neves-Estudio/blob/ecc63c4d3605b3a1ff49c22c25a38f4fac875f32/supabase/migrations/20261216175258_slash_painel_leitura.sql) foi aplicada no projeto do Kenedy. A ativação no Telegram continua com o Alf e o Alfredo. O painel mantém o banco e a função. O Alfredo mantém o conector. Este documento não inclui credenciais nem dados pessoais reais.
 
 ## Transporte e segurança
 
