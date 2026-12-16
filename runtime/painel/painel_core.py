@@ -1,32 +1,31 @@
-"""Leitura do painel do Kenedy pelo Slash. Só chama as RPCs `slash.*` da lista abaixo, com o papel `slash_leitor`.
+"""Leitura do painel do Kenedy pelo Slash. Só chama a Edge Function `slash-consulta`, com as 5 operações abaixo.
 
-Nada de SQL livre, nada de escrita: a lista RPCS é a única porta. Conexão pelo pooler do Supabase,
-senha num arquivo fora do repositório (vem do cofre na instalação), transação sempre READ ONLY.
-Desligado até o aceite: sem SLASH_PAINEL_LIGADO=1 nenhuma conexão é aberta.
+Sem acesso ao Postgres (o papel slash_leitor foi suspenso em 16/12/2026). Cada pedido vai por HTTPS, com
+corpo {operacao, parametros} e assinatura HMAC-SHA256 de (timestamp + corpo) com o segredo compartilhado,
+que fica num arquivo fora do repositório (vem do cofre). Desligado até o aceite: sem SLASH_PAINEL_LIGADO=1
+e sem SLASH_CONSULTA_URL nenhum pedido sai.
 """
-import os
+import hashlib, hmac, json, os, time, urllib.error, urllib.request
 from datetime import date, datetime
-from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("America/Sao_Paulo")
-PROJETO = "eyfokkgeptkrakakedrm"
-SENHA_ARQ = os.environ.get("SLASH_PG_SENHA_ARQ", "/home/slash/.secrets/slash_leitor.pg")
-HOST = os.environ.get("SLASH_PG_HOST", "")          # host do pooler do projeto (Supavisor), sem senha
-PORTA = int(os.environ.get("SLASH_PG_PORTA", "6543"))
-USUARIO = os.environ.get("SLASH_PG_USUARIO", f"slash_leitor.{PROJETO}")
-TIMEOUT_MS = 15000
+SEGREDO_ARQ = os.environ.get("SLASH_CONSULTA_SECRET_ARQ", "/home/slash/.secrets/slash_consulta.secret")
+URL = os.environ.get("SLASH_CONSULTA_URL", "")      # https://<projeto>.supabase.co/functions/v1/slash-consulta
+H_TS = os.environ.get("SLASH_CONSULTA_H_TS", "x-slash-timestamp")
+H_ASS = os.environ.get("SLASH_CONSULTA_H_ASS", "x-slash-signature")
+TIMEOUT_S = 20
 
-# RPC -> parâmetros aceitos, na ordem da assinatura (ESPEC-RPCS-SLASH-v1). Só P0.
-RPCS = {
-    "slash_marcos": ("p_hoje", "p_dias", "p_professor_id"),
-    "slash_resumo_mes": ("p_mes",),
-    "slash_alunos_em_risco": ("p_hoje",),
-    "slash_saidas_sem_motivo": ("p_hoje", "p_dias"),
-    "slash_aniversariantes": ("p_hoje",),
+# operação -> parâmetros aceitos (ESPEC-RPCS-SLASH-v1, P0). A Edge Function repete a mesma lista do lado dela.
+OPERACOES = {
+    "marcos": ("hoje", "dias", "professor_id"),
+    "resumo_mes": ("mes",),
+    "alunos_em_risco": ("hoje",),
+    "saidas_sem_motivo": ("hoje", "dias"),
+    "aniversariantes": ("hoje",),
 }
 
-# Colunas que nunca podem chegar ao Slash (SEG-04). Se a RPC devolver alguma, a resposta é bloqueada.
+# Campos que nunca podem chegar ao Slash (SEG-04). Se a resposta trouxer algum, ela é bloqueada inteira.
 PROIBIDAS = {"telefone", "email", "e_mail", "cpf", "responsavel", "responsavel_nome", "responsavel_telefone",
              "endereco", "valor_mensalidade", "valor"}
 
@@ -43,55 +42,61 @@ def hoje():
     return datetime.now(TZ).date()
 
 
-def _senha():
-    with open(SENHA_ARQ, encoding="utf-8") as f:
-        return f.read().strip()
+def _segredo():
+    with open(SEGREDO_ARQ, encoding="utf-8") as f:
+        s = f.read().strip()
+    if len(s) < 32:
+        raise Desligado("segredo da consulta ausente ou curto")
+    return s.encode()
 
 
-def conectar():
-    if not ligado():
-        raise Desligado("leitura do painel ainda não liberada (aguardando aceite)")
-    if not HOST:
-        raise Desligado("SLASH_PG_HOST não configurado")
-    import psycopg
-    c = psycopg.connect(host=HOST, port=PORTA, dbname="postgres", user=USUARIO, password=_senha(),
-                        sslmode="require", connect_timeout=10, prepare_threshold=None,
-                        options=f"-c statement_timeout={TIMEOUT_MS}")
-    c.read_only = True
-    return c
-
-
-def _valor(v):
-    if isinstance(v, Decimal):
-        return float(v)
+def _json(v):
     if isinstance(v, (date, datetime)):
         return v.isoformat()
-    return v
+    raise TypeError(f"tipo não serializável: {type(v).__name__}")
 
 
-def chamar(rpc, conectar_fn=None, **params):
-    """Chama slash.<rpc> com parâmetros nomeados. Devolve lista de dicts. Parâmetro fora da lista = erro."""
-    if rpc not in RPCS:
-        raise ValueError(f"RPC fora da lista: {rpc}")
-    extras = set(params) - set(RPCS[rpc])
-    if extras:
-        raise ValueError(f"parâmetro não aceito em {rpc}: {sorted(extras)}")
-    usados = [p for p in RPCS[rpc] if params.get(p) is not None]
-    args = ", ".join(f"{p} => %({p})s" for p in usados)
-    sql = f"select * from slash.{rpc}({args})"
-    con = (conectar_fn or conectar)()
+def assinar(segredo, ts, corpo):
+    """HMAC-SHA256 em hex de (timestamp + corpo), sem separador. corpo = bytes exatos enviados."""
+    return hmac.new(segredo, ts.encode() + corpo, hashlib.sha256).hexdigest()
+
+
+def _post(url, corpo, headers):
+    req = urllib.request.Request(url, data=corpo, headers=headers, method="POST")
     try:
-        with con.cursor() as cur:
-            cur.execute(sql, {p: params[p] for p in usados})
-            cols = [d[0] for d in cur.description]
-            linhas = cur.fetchall()
-        con.rollback()
-    finally:
-        con.close()
-    vazou = PROIBIDAS & {c.lower() for c in cols}
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def chamar(operacao, post_fn=None, agora=None, **params):
+    """Pede a operação à Edge Function. Devolve lista de dicts. Operação ou parâmetro fora da lista = erro."""
+    if operacao not in OPERACOES:
+        raise ValueError(f"operação fora da lista: {operacao}")
+    extras = set(params) - set(OPERACOES[operacao])
+    if extras:
+        raise ValueError(f"parâmetro não aceito em {operacao}: {sorted(extras)}")
+    if not ligado():
+        raise Desligado("leitura do painel ainda não liberada (aguardando aceite)")
+    if not URL.startswith("https://"):
+        raise Desligado("SLASH_CONSULTA_URL não configurada")
+    usados = {p: params[p] for p in OPERACOES[operacao] if params.get(p) is not None}
+    corpo = json.dumps({"operacao": operacao, "parametros": usados}, default=_json,
+                       separators=(",", ":"), ensure_ascii=False).encode()
+    ts = str(int(agora if agora is not None else time.time()))
+    headers = {"Content-Type": "application/json", H_TS: ts, H_ASS: assinar(_segredo(), ts, corpo)}
+    status, bruto = (post_fn or _post)(URL, corpo, headers)
+    if status != 200:
+        raise RuntimeError(f"slash-consulta respondeu {status}: {bruto[:200].decode(errors='replace')}")
+    r = json.loads(bruto)
+    linhas = r.get("linhas") if isinstance(r, dict) else r
+    if not isinstance(linhas, list):
+        raise RuntimeError("resposta sem lista de linhas")
+    vazou = PROIBIDAS & {k.lower() for l in linhas if isinstance(l, dict) for k in l}
     if vazou:
-        raise PermissionError(f"{rpc} devolveu coluna proibida: {sorted(vazou)}")
-    return [{c: _valor(v) for c, v in zip(cols, l)} for l in linhas]
+        raise PermissionError(f"{operacao} devolveu campo proibido: {sorted(vazou)}")
+    return linhas
 
 
 def data_ou_hoje(s):

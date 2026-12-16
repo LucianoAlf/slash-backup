@@ -1,4 +1,4 @@
-"""Conector MCP do painel do Kenedy. Só leitura, só as 5 RPCs P0 do schema `slash`."""
+"""Conector MCP do painel do Kenedy. Só leitura, só as 5 operações P0 da Edge Function `slash-consulta`."""
 import os, sys
 sys.path.insert(0, os.environ.get("SLASH_PAINEL_DIR", "/home/slash/painel"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,9 +8,9 @@ from mcp.server.mcpserver import MCPServer
 app = MCPServer("painel")
 
 
-def _rodar(rpc, **params):
+def _rodar(operacao, **params):
     try:
-        linhas = P.chamar(rpc, **params)
+        linhas = P.chamar(operacao, **params)
         return {"ok": True, "total": len(linhas), "linhas": linhas}
     except P.Desligado as e:
         return {"ok": False, "erro": str(e), "dizer": "Ainda não tenho acesso aos números do painel."}
@@ -24,7 +24,7 @@ def painel_marcos(dias: int = 30, professor_id: int = 0, hoje: str = "") -> dict
     Só matrículas a partir de 01/08/2025 (antes disso a data é da migração do Emusys: avise isso).
     Use para 'quem faz aniversário de casa?', 'quem chega a 3/6/9/12 meses?', 'marcos do Paulo Ricardo'.
     Responda agrupado por professor, com o total por marco primeiro. hoje: 'AAAA-MM-DD' só para teste."""
-    return _rodar("slash_marcos", p_hoje=P.data_ou_hoje(hoje), p_dias=dias, p_professor_id=professor_id or None)
+    return _rodar("marcos", hoje=P.data_ou_hoje(hoje), dias=dias, professor_id=professor_id or None)
 
 
 @app.tool()
@@ -38,7 +38,7 @@ def painel_resumo_mes(mes: str = "") -> dict:
     Pagante = quem pagou mensalidade no mês; aluno = quem está na escola no fim do mês. Se pagantes > alunos, diga
     quantos pagantes saíram no mês ('390 alunos no fim de novembro; 404 pagaram mensalidade, 23 deles saíram em novembro')."""
     m = mes + "-01" if len(mes) == 7 else mes
-    return _rodar("slash_resumo_mes", p_mes=P.primeiro_do_mes(m))
+    return _rodar("resumo_mes", mes=P.primeiro_do_mes(m))
 
 
 @app.tool()
@@ -46,21 +46,21 @@ def painel_alunos_em_risco(hoje: str = "") -> dict:
     """Alunos ativos com sinal de risco (faltas seguidas, inadimplência, início de jornada, professor com evasão alta…),
     do mais urgente pro menos. Sem contato do aluno. Traga o total e só os 5 primeiros com o sinal e o professor,
     e pergunte se quer a lista completa. hoje: 'AAAA-MM-DD' só para teste."""
-    return _rodar("slash_alunos_em_risco", p_hoje=P.data_ou_hoje(hoje))
+    return _rodar("alunos_em_risco", hoje=P.data_ou_hoje(hoje))
 
 
 @app.tool()
 def painel_saidas_sem_motivo(dias: int = 7, hoje: str = "") -> dict:
     """Matrículas que saíram nos últimos `dias` (padrão 7) sem motivo lançado no Emusys, com professor e data.
     Lista vazia é boa notícia: diga que todas as saídas do período têm motivo. hoje: 'AAAA-MM-DD' só para teste."""
-    return _rodar("slash_saidas_sem_motivo", p_hoje=P.data_ou_hoje(hoje), p_dias=dias)
+    return _rodar("saidas_sem_motivo", hoje=P.data_ou_hoje(hoje), dias=dias)
 
 
 @app.tool()
 def painel_aniversariantes(hoje: str = "") -> dict:
     """Alunos ativos que fazem aniversário no dia, com curso, professor e idade. Sem telefone: o parabéns é a secretária
     quem manda. Dia sem aniversariante: diga em uma frase. hoje: 'AAAA-MM-DD' (vazio = hoje)."""
-    return _rodar("slash_aniversariantes", p_hoje=P.data_ou_hoje(hoje))
+    return _rodar("aniversariantes", hoje=P.data_ou_hoje(hoje))
 
 
 if __name__ == "__main__":
