@@ -186,6 +186,8 @@ def slash_anotar_pedido_painel(quem: str, o_que: str, tipo: str = "acao", quando
 escrita_plano = app.tool() if E.ligado() else (lambda f: f)
 
 
+LINK_PLANOS = "https://painel-kenedy-neves-estudio.vercel.app/minha-escola?aba=planos"
+
 @escrita_plano
 def plano_propor(operacao: str, parametros: dict, resumo: str) -> dict:
     """Primeiro passo para GRAVAR no plano do painel (Minha Escola 2027): criar/editar plano, checkpoint, tarefa, ritual,
@@ -209,7 +211,8 @@ def plano_confirmar(proposta_id: str) -> dict:
     não chame: pergunte o que ajustar."""
     try:
         r = E.confirmar(proposta_id)
-        return {"ok": True, **r, "dizer": "Registrado no painel."}
+        return {"ok": True, **r, "origem": "slash", "link": LINK_PLANOS,
+                "dizer": f"Registrado no painel (origem: Slash). Confira em {LINK_PLANOS}"}
     except E.Negado as e:
         return {"ok": False, "erro": str(e), "dizer": f"Não gravei: {e}."}
     except P.Desligado as e:
