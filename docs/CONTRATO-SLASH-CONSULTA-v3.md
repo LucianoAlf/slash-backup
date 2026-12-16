@@ -56,3 +56,7 @@ Sucesso HTTP 200 com `{"ok":true,"linhas":[{"pedido_id":"…","id":42,"versao":1
 - 409 `repeticao` para assinatura repetida e `conflito` para outra versão, pedido alterado, confirmação reutilizada ou tarefa encerrada.
 - 429 `limite` com `Retry-After: 60` na janela global de 30 chamadas em 60 s. Não repetir automaticamente.
 - 500 `indisponivel` sem SQL. Se a resposta se perder, conferir o estado antes de propor a ação outra vez.
+
+## Entrevista compartilhada e operações adicionais
+
+O [contrato unificado das RPCs](https://github.com/LucianoAlf/Painel-de-Gestao-Kenedy-Neves-Estudio/blob/3a95f33bd3977a7b501be2f7d3d9e67625f00ae8/docs/modulos/contrato-rpcs-plano.md) traz todas as assinaturas, os campos, a versão, os erros, o exemplo de rascunho e o fluxo de propostas. Consultar `plano_entrevista` com a chave de plano e o remetente atestado. A cada resposta gravar `plano_salvar_rascunho` pelo mesmo UUID de entrevista e novo pedido, aguardando o recibo anterior. A confirmação final libera `plano_criar`. Retomar sempre com a versão mais recente da mesma conta. O Slash não decide propostas. Manter o envio de avisos desligado até a troca do emissor.
