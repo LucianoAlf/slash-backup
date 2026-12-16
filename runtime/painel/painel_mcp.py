@@ -32,7 +32,11 @@ def painel_resumo_mes(mes: str = "") -> dict:
     """Resumo do mês igual à tela /painel: alunos, matrículas, 2º curso, bolsistas, atividade extra, pagantes, ticket médio,
     entradas, saídas, churn e distância da meta. mes: 'AAAA-MM' ou 'AAAA-MM-DD' (vazio = mês atual).
     Fale SEMPRE alunos e matrículas juntos ('394 alunos e 415 matrículas'), nunca um número só.
-    Mês em andamento: diga 'até hoje'. Meta provisória: diga que é provisória."""
+    Mês em andamento: diga 'até hoje'. Meta: valor, prazo e 'provisória' só do que a função devolveu, nunca de memória.
+    Matrícula nova = matriculas_novas (régua do painel). Se matriculas_registradas for maior, fale as duas:
+    'X matrículas novas, mais Y de quem já era aluno (Z no total)'.
+    Pagante = quem pagou mensalidade no mês; aluno = quem está na escola no fim do mês. Se pagantes > alunos, diga
+    quantos pagantes saíram no mês ('390 alunos no fim de novembro; 404 pagaram mensalidade, 23 deles saíram em novembro')."""
     m = mes + "-01" if len(mes) == 7 else mes
     return _rodar("slash_resumo_mes", p_mes=P.primeiro_do_mes(m))
 
