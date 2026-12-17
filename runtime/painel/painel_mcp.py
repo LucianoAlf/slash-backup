@@ -1,5 +1,5 @@
 """Conector MCP do painel do Kenedy. Só leitura, só as operações da lista da Edge Function `slash-consulta` (v1 + v2)."""
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.environ.get("SLASH_PAINEL_DIR", "/home/slash/painel"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import painel_core as P
@@ -24,12 +24,36 @@ def _rodar(operacao, **params):
 
 
 @app.tool()
-def painel_marcos(dias: int = 30, professor_id: int = 0, hoje: str = "") -> dict:
-    """Alunos que completam 3, 6, 9 ou 12 meses de aula nos próximos `dias` (padrão 30), por professor.
-    Só matrículas a partir de 01/08/2025 (antes disso a data é da migração do Emusys: avise isso).
-    Use para 'quem faz aniversário de casa?', 'quem chega a 3/6/9/12 meses?', 'marcos do Paulo Ricardo'.
-    Responda agrupado por professor, com o total por marco primeiro. hoje: 'AAAA-MM-DD' só para teste."""
-    return _rodar("marcos", hoje=P.data_ou_hoje(hoje), dias=dias, professor_id=professor_id or None)
+def painel_marcos(periodo: str = "", curso: str = "", dias: int = 30, professor_id: int = 0, unidade: str = "",
+                  hoje: str = "") -> dict:
+    """Marcos de 3, 6, 9 e 12 meses de aula e o contato dos 30 dias, por aluno e professor (igual a Alunos → Marcos).
+    periodo: 'semana' (esta semana), 'mes' (este mês) ou vazio = próximos `dias` (padrão 30, até 90).
+    curso: nome do curso ('Canto' junta individual e turma). unidade: 'Chapada' ou 'São Sebastião'.
+    Cada linha: tipo='marco' (marco = meses) ou tipo='toque_30_dias' (contato dos 30 dias, marco vazio); data_marco = dia
+    da ação. migracao=true: a data de início é a da carga do Emusys (jun–jul/2025), é um mínimo; avise.
+    Responda: total de alunos distintos com marco (por 3/6/9/12) e, SEPARADO, a lista de contatos dos 30 dias;
+    depois agrupado por professor. Use para 'marcos da semana', 'marcos do canto este mês', 'quem faz o contato
+    dos 30 dias?', 'marcos do Paulo Ricardo'. hoje: 'AAAA-MM-DD' só para teste."""
+    p = (periodo or "").strip().lower().replace("ê", "e")
+    base = dict(hoje=P.data_ou_hoje(hoje), periodo=p or None, dias=None if p in ("semana", "mes") else dias,
+                professor_id=professor_id or None, unidade=(unidade or "").strip() or None, toques=True)
+    c = (curso or "").strip()
+    if not c:
+        return _rodar("marcos", **base)
+    # O banco filtra pelo nome exato. Como a tela, "Canto" junta Individual e Turma (Mentoria fica fora).
+    nomes = [c] if re.search(r"individual|turma", c, re.I) else [c, f"{c} Individual", f"{c} Turma", f"{c} em Turma"]
+    vistos, linhas = set(), []
+    for n in nomes:
+        r = _rodar("marcos", curso=n, **base)
+        if not r.get("ok"):
+            return r
+        for l in r["linhas"]:
+            k = (l.get("matricula_id"), l.get("tipo"), l.get("marco"), str(l.get("data_marco")))
+            if k not in vistos:
+                vistos.add(k)
+                linhas.append(l)
+    linhas.sort(key=lambda l: (str(l.get("data_marco")), str(l.get("aluno"))))
+    return {"ok": True, "total": len(linhas), "linhas": linhas}
 
 
 @app.tool()

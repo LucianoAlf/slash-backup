@@ -66,6 +66,18 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(h["x-slash-signature"], esperado)
         self.assertEqual(r, [{"professor": "Paulo Ricardo", "marco": 3}])
 
+    def test_marcos_semana_curso_toques(self):
+        import painel_mcp as M
+        post = Post(resposta={"ok": True, "linhas": []})
+        with mock.patch.object(P, "_post", post):
+            M.painel_marcos(periodo="Semana", curso=" Canto ", dias=30, hoje="2026-12-17")
+            M.painel_marcos(hoje="2026-12-17")
+        cursos = [json.loads(x[1])["parametros"].get("curso") for x in post.log[:4]]
+        self.assertEqual(cursos, ["Canto", "Canto Individual", "Canto Turma", "Canto em Turma"])
+        self.assertEqual(json.loads(post.log[0][1])["parametros"],
+                         {"hoje": "2026-12-17", "curso": "Canto", "periodo": "semana", "toques": True})
+        self.assertEqual(json.loads(post.log[4][1])["parametros"], {"hoje": "2026-12-17", "dias": 30, "toques": True})
+
     def test_campo_de_contato_passa(self):
         # Alf 16/12: sem restrição de campo para Kenedy, Alf e Alfredo.
         post = Post(resposta={"ok": True, "linhas": [{"aluno": "X", "telefone": "21 9"}]})
@@ -189,9 +201,18 @@ class TestPlanoEscrita(unittest.TestCase):
         with self.assertRaises(self.E.Negado):
             self.E.confirmar(pid, post_fn=post, agora=1030, state=st)
 
-    def test_kenedy_ou_grupo_ou_nao_negam(self):
-        for linha in [("telegram", "9259133959", "dm", "sim", 1010), ("whatsapp", "5521981278047", "group", "sim", 1010),
-                      ("telegram", "1668476586", "dm", "não, muda o prazo", 1010)]:
+    def test_sim_do_kenedy_no_privado_grava(self):
+        for src, uid in (("telegram", "9259133959"), ("whatsapp", "553187570960@s.whatsapp.net")):
+            pid = self.E.propor("tarefa_criar", {"o_que": "x"}, "x", agora=1000)
+            post = Post(resposta={"ok": True, "linhas": [{"tarefa_id": 9}]})
+            self.E.confirmar(pid, post_fn=post, agora=1020, state=self._state([(src, uid, "dm", "sim", 1010)]))
+            self.assertEqual(json.loads(post.log[0][1])["confirmacao"]["remetente"], f"{src}:{uid.split('@')[0]}")
+
+    def test_estranho_grupo_ou_nao_negam(self):
+        for linha in [("telegram", "111222333", "dm", "sim", 1010), ("whatsapp", "5521981278047", "group", "sim", 1010),
+                      ("whatsapp", "553187570960", "group", "sim", 1010),
+                      ("telegram", "1668476586", "dm", "não, muda o prazo", 1010),
+                      ("telegram", "9259133959", "dm", "não", 1010)]:
             pid = self.E.propor("tarefa_criar", {"titulo": "x"}, "x", agora=1000)
             post = Post()
             with self.assertRaises(self.E.Negado):

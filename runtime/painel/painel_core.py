@@ -20,7 +20,7 @@ TIMEOUT_S = 30
 # A Edge Function repete a mesma lista do lado dela e recusa com 400 o que não bater.
 OPERACOES = {
     # v1
-    "marcos": ("hoje", "dias", "professor_id", "unidade"),
+    "marcos": ("hoje", "dias", "professor_id", "unidade", "curso", "periodo", "toques"),
     "resumo_mes": ("mes",),
     "alunos_em_risco": ("hoje", "visao", "unidade"),
     "saidas_sem_motivo": ("hoje", "dias", "unidade"),

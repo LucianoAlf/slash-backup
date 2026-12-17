@@ -4,7 +4,7 @@ Fluxo em dois passos, com trava fora do modelo:
 1. propor(operacao, parametros): valida a operação na lista fechada, guarda a proposta (uso único, 10 min) e devolve o
    resumo para o Slash perguntar "Registro assim? Sim/Não".
 2. confirmar(proposta_id): só grava se a ÚLTIMA mensagem recebida no Telegram/WhatsApp, depois da proposta, for de um
-   remetente autorizado (até o encontro: só o Alf) e disser "sim". A prova vem do histórico do Hermes (state.db, só
+   remetente autorizado (Alf e Kenedy, nos privados) e disser "sim". A prova vem do histórico do Hermes (state.db, só
    leitura), não do modelo. A operação vai assinada com o segredo de ESCRITA (separado do de leitura), com
    pedido_id = proposta_id e o remetente atestado fora dos parâmetros.
 
@@ -23,8 +23,10 @@ PROPOSTAS = os.environ.get("SLASH_PLANO_PROPOSTAS", "/home/slash/vigia/propostas
 VALIDADE_S = 600
 JANELA_SIM_S = 300
 
-# Até o encontro de 17/12: só o Alf grava. Formato "canal:id".
-AUTORIZADOS = {x for x in os.environ.get("SLASH_PLANO_AUTORIZADOS", "telegram:1668476586,whatsapp:5521981278047").split(",") if x}
+# Alf (16/12) e Kenedy (17/12) gravam, só nos privados. Formato "canal:id". O banco confere de novo pelo remetente_hash.
+AUTORIZADOS = {x for x in os.environ.get(
+    "SLASH_PLANO_AUTORIZADOS",
+    "telegram:1668476586,whatsapp:5521981278047,telegram:9259133959,whatsapp:553187570960").split(",") if x}
 
 # Lista fechada, nomes da proposta do Codex (plano único, 16/12). Ajustar aos parâmetros quando o contrato sair.
 OPERACOES_ESCRITA = {
